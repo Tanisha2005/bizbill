@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Delete Invoice{% endblock %}
+{% block page_title %}Delete Invoice{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card border-danger">
+            <div class="card-header text-danger">
+                <i class="bi bi-exclamation-triangle me-2"></i>Confirm Delete
+            </div>
+            <div class="card-body">
+                <p>Are you sure you want to delete invoice
+                <strong>{{ invoice.invoice_number }}</strong>
+                for <strong>{{ invoice.customer.name }}</strong>?</p>
+                <p class="text-danger small">This action cannot be undone.</p>
+                <form method="POST" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                    <a href="{% url 'invoice_detail' invoice.pk %}"
+                       class="btn btn-outline-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

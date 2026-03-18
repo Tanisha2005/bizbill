@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{{ invoice.invoice_number }}{% endblock %}
+{% block page_title %}Invoice {{ invoice.invoice_number }}{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-xl-8">
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>
+                    <strong>{{ invoice.invoice_number }}</strong>
+                    <span class="badge-status status-{{ invoice.status }} ms-2">
+                        {{ invoice.get_status_display }}
+                    </span>
+                </span>
+                <a href="{% url 'invoice_pdf' invoice.pk %}" class="btn btn-danger btn-sm">
+                    <i class="bi bi-file-pdf me-1"></i> Download PDF
+                </a>
+            </div>
+            <div class="card-body">
+
+                <!-- Parties -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-3 bg-light">
+                            <div class="small text-muted fw-bold mb-1">FROM</div>
+                            <div class="fw-bold">{{ invoice.business.name }}</div>
+                            <div class="small text-muted">{{ invoice.business.city }}</div>
+                            <div class="small">GSTIN: {{ invoice.business.gstin }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-3" style="background:#e8eaf6;">
+                            <div class="small text-muted fw-bold mb-1">BILL TO</div>
+                            <div class="fw-bold">{{ invoice.customer.name }}</div>
+                            <div class="small text-muted">{{ invoice.customer.city }}</div>
+                            {% if invoice.customer.gstin %}
+                            <div class="small">GSTIN: {{ invoice.customer.gstin }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Items -->
+                <div class="table-responsive">
+                    <table class="table table-modern">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Item</th>
+                                <th class="text-end">Qty</th>
+                                <th class="text-end">Rate</th>
+                                <th class="text-end">GST%</th>
+                                <th class="text-end">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in invoice.items.all %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td>{{ item.description|default:item.product.name }}</td>
+                                <td class="text-end">{{ item.quantity }}</td>
+                                <td class="text-end">₹{{ item.unit_price }}</td>
+                                <td class="text-end">{{ item.product.gst_rate }}%</td>
+                                <td class="text-end fw-bold">₹{{ item.line_total|floatformat:2|intcomma }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Totals -->
+                <div class="row justify-content-end">
+                    <div class="col-md-5">
+                        <table class="table table-sm table-borderless">
+                            <tr>
+                                <td class="text-muted">Subtotal</td>
+                                <td class="text-end">₹{{ invoice.subtotal|floatformat:2|intcomma }}</td>
+                            </tr>
+                            {% if invoice.discount_percent %}
+                            <tr>
+                                <td class="text-muted">Discount ({{ invoice.discount_percent }}%)</td>
+                                <td class="text-end text-danger">-₹{{ invoice.discount_amount|floatformat:2 }}</td>
+                            </tr>
+                            {% endif %}
+                            <tr>
+                                <td class="text-muted">Taxable Amount</td>
+                                <td class="text-end">₹{{ invoice.taxable_amount|floatformat:2|intcomma }}</td>
+                            </tr>
+                            {% if invoice.supply_type == 'intrastate' %}
+                            <tr>
+                                <td class="text-muted">CGST</td>
+                                <td class="text-end">₹{{ invoice.cgst_amount|floatformat:2 }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">SGST</td>
+                                <td class="text-end">₹{{ invoice.sgst_amount|floatformat:2 }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td class="text-muted">IGST</td>
+                                <td class="text-end">₹{{ invoice.igst_amount|floatformat:2 }}</td>
+                            </tr>
+                            {% endif %}
+                            <tr class="border-top">
+                                <td><strong>Grand Total</strong></td>
+                                <td class="text-end fw-bold text-primary fs-5">
+                                    ₹{{ invoice.grand_total|floatformat:2|intcomma }}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-success">Amount Paid</td>
+                                <td class="text-end text-success">₹{{ invoice.amount_paid|floatformat:2 }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-danger fw-bold">Balance Due</td>
+                                <td class="text-end text-danger fw-bold">₹{{ invoice.amount_due|floatformat:2 }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                {% if invoice.notes %}
+                <p class="text-muted small"><strong>Notes:</strong> {{ invoice.notes }}</p>
+                {% endif %}
+                {% if invoice.terms %}
+                <p class="text-muted small"><strong>Terms:</strong> {{ invoice.terms }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Payment History -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-credit-card me-2"></i>Payment History
+            </div>
+            <div class="table-responsive">
+                <table class="table table-modern mb-0">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Method</th>
+                            <th>Reference</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in payments %}
+                        <tr>
+                            <td>{{ p.payment_date|date:"d M Y" }}</td>
+                            <td>{{ p.get_method_display }}</td>
+                            <td class="text-muted">{{ p.reference|default:"-" }}</td>
+                            <td class="text-end text-success fw-bold">
+                                ₹{{ p.amount|floatformat:2|intcomma }}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-3">
+                                No payments recorded yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Record Payment -->
+    {% if invoice.amount_due > 0 %}
+    <div class="col-xl-4">
+        <div class="card sticky-top" style="top:80px;">
+            <div class="card-header text-success">
+                <i class="bi bi-cash-stack me-2"></i>Record Payment
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning py-2 small mb-3">
+                    <strong>Outstanding: ₹{{ invoice.amount_due|floatformat:2|intcomma }}</strong>
+                </div>
+                <form method="POST" action="{% url 'invoice_pay' invoice.pk %}">
+                    {% csrf_token %}
+                    {% load crispy_forms_tags %}
+                    {% crispy payment_form %}
+                    <button type="submit" class="btn btn-success w-100 mt-2">
+                        <i class="bi bi-check-circle me-1"></i> Record Payment
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
