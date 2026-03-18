@@ -1,13 +1,56 @@
-<!DOCTYPE html>
-<html>
-<head><title>Products</title></head>
-<body>
-    <h1>Products</h1>
-    {% for product in products %}
-    <p>{{ product.name }} — ₹{{ product.selling_price }} — GST: {{ product.gst_rate }}%</p>
-    {% empty %}
-    <p>No products yet.</p>
-    {% endfor %}
-    <a href="/analytics/dashboard/">Back</a>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Products{% endblock %}
+{% block page_title %}Products & Inventory{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-box-seam me-2"></i>All Products</span>
+        <a href="{% url 'product_create' %}" class="btn btn-accent btn-sm">
+            <i class="bi bi-plus-lg me-1"></i> Add Product
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-modern mb-0">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>SKU</th>
+                    <th>Category</th>
+                    <th class="text-end">Sell Price</th>
+                    <th>GST</th>
+                    <th class="text-end">Stock</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr>
+                    <td><strong>{{ product.name }}</strong></td>
+                    <td class="text-muted">{{ product.sku|default:"-" }}</td>
+                    <td>{{ product.category|default:"-" }}</td>
+                    <td class="text-end">₹{{ product.selling_price }}</td>
+                    <td>{{ product.gst_rate }}%</td>
+                    <td class="text-end {% if product.is_low_stock %}text-danger fw-bold{% endif %}">
+                        {{ product.stock_quantity }} {{ product.unit }}
+                    </td>
+                    <td>
+                        <a href="{% url 'product_edit' product.pk %}"
+                           class="btn btn-sm btn-outline-primary py-0 px-2">
+                            <i class="bi bi-pencil"></i> Edit
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                        No products yet.
+                        <a href="{% url 'product_create' %}">Add your first product</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

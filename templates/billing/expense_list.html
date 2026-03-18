@@ -1,21 +1,55 @@
-<!DOCTYPE html>
-<html>
-<head><title>Expenses</title></head>
-<body>
-    <h1>Expenses — {{ label }}</h1>
-    <p>Total: ₹{{ total }}</p>
-    {% for expense in expenses %}
-    <p>{{ expense.title }} — ₹{{ expense.amount }} — {{ expense.date }}</p>
-    {% empty %}
-    <p>No expenses yet.</p>
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Expenses{% endblock %}
+{% block page_title %}Expenses{% endblock %}
+
+{% block content %}
+<div class="d-flex gap-2 mb-4 flex-wrap align-items-center">
+    {% for p, label in period_choices %}
+    <a href="?period={{ p }}"
+       class="btn btn-sm {% if period == p %}btn-primary{% else %}btn-outline-primary{% endif %}">
+        {{ label }}
+    </a>
     {% endfor %}
-    <a href="/analytics/dashboard/">Back</a>
-</body>
-</html>
-```
+    <span class="ms-auto fw-bold fs-5">
+        Total: ₹{{ total|floatformat:2|intcomma }}
+    </span>
+    <a href="{% url 'expense_create' %}" class="btn btn-accent btn-sm">
+        <i class="bi bi-plus-lg me-1"></i> Add Expense
+    </a>
+</div>
 
----
-
-Save all files then visit:
-```
-http://127.0.0.1:8000/billing/invoices/
+<div class="card">
+    <div class="card-header">{{ label }} Expenses</div>
+    <div class="table-responsive">
+        <table class="table table-modern mb-0">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for exp in expenses %}
+                <tr>
+                    <td>{{ exp.title }}</td>
+                    <td>{{ exp.get_category_display }}</td>
+                    <td class="text-muted">{{ exp.date|date:"d M Y" }}</td>
+                    <td class="text-end text-danger fw-bold">
+                        ₹{{ exp.amount|floatformat:2|intcomma }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center text-muted py-4">
+                        No expenses for {{ label|lower }}.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
