@@ -1,14 +1,29 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Dashboard - BizBill</title>
-</head>
-<body>
-    <h1>Dashboard</h1>
-    <p>Welcome to BizBill!</p>
-    <a href="/billing/invoices/">Invoices</a>
-    <a href="/billing/products/">Products</a>
-    <a href="/billing/customers/">Customers</a>
-    <a href="/billing/expenses/">Expenses</a>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-speedometer2 me-2"></i>Welcome to BizBill
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Your billing and analytics system is ready.</p>
+                <div class="d-flex gap-2 mt-3">
+                    <a href="{% url 'invoice_list' %}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-file-earmark-text me-1"></i>View Invoices
+                    </a>
+                    <a href="{% url 'product_list' %}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-box-seam me-1"></i>View Products
+                    </a>
+                    <a href="{% url 'customer_list' %}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-people me-1"></i>View Customers
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

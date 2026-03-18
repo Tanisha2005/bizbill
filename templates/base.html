@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}BizBill{% endblock %} | BizBill</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* ── Variables ── */
+        :root {
+            --primary: #1a237e;
+            --primary-light: #283593;
+            --accent: #ff6f00;
+            --sidebar-w: 250px;
+            --font: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            font-family: var(--font);
+            background: #f0f2f8;
+        }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            position: fixed;
+            top: 0; left: 0;
+            height: 100vh;
+            width: var(--sidebar-w);
+            background: linear-gradient(180deg, #0d1b6e 0%, #1a237e 100%);
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+        }
+
+        .sidebar-brand {
+            padding: 24px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .sidebar-brand .brand-name {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .sidebar-brand .brand-sub {
+            font-size: 0.7rem;
+            color: rgba(255,255,255,0.5);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        .sidebar-nav { flex: 1; padding: 12px 0; }
+
+        .nav-section {
+            padding: 14px 20px 4px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: rgba(255,255,255,0.35);
+        }
+
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .sidebar-nav a:hover {
+            color: #fff;
+            background: rgba(255,255,255,0.08);
+        }
+
+        .sidebar-nav a.active {
+            color: #fff;
+            background: rgba(255,111,0,0.2);
+            border-right: 3px solid #ff6f00;
+            font-weight: 600;
+        }
+
+        .sidebar-footer {
+            padding: 16px 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.4);
+        }
+
+        /* ── Main content ── */
+        .main {
+            margin-left: var(--sidebar-w);
+            min-height: 100vh;
+        }
+
+        .topbar {
+            background: #fff;
+            padding: 14px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #e0e3f0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .topbar-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .page-content { padding: 28px; }
+
+        /* ── Cards ── */
+        .card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 2px 16px rgba(26,35,126,0.07);
+        }
+
+        .card-header {
+            background: transparent;
+            border-bottom: 1px solid #e8ecf5;
+            padding: 16px 20px;
+            font-weight: 700;
+        }
+
+        /* ── KPI Cards ── */
+        .kpi-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: 0 2px 16px rgba(26,35,126,0.07);
+        }
+
+        .kpi-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #8892b0;
+        }
+
+        .kpi-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        /* ── Table ── */
+        .table-modern thead th {
+            background: #f0f2f8;
+            color: #6b7a99;
+            font-size: 0.73rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 12px 16px;
+            border: none;
+        }
+
+        .table-modern tbody tr {
+            background: #fff;
+            border-bottom: 1px solid #f0f2f8;
+        }
+
+        .table-modern tbody tr:hover { background: #f8f9ff; }
+
+        .table-modern tbody td {
+            padding: 14px 16px;
+            border: none;
+            vertical-align: middle;
+        }
+
+        /* ── Buttons ── */
+        .btn-primary {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .btn-accent {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .btn-accent:hover {
+            background: #e65100;
+            color: #fff;
+        }
+
+        /* ── Status badges ── */
+        .status-paid     { background: #e8f5e9; color: #2e7d32; }
+        .status-draft    { background: #f5f5f5; color: #616161; }
+        .status-sent     { background: #e3f2fd; color: #1565c0; }
+        .status-partial  { background: #fff3e0; color: #e65100; }
+        .status-overdue  { background: #ffebee; color: #c62828; }
+        .status-cancelled{ background: #fce4ec; color: #880e4f; }
+
+        .badge-status {
+            font-size: 0.7rem;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{% if user.is_authenticated %}
+
+<!-- ── Sidebar ── -->
+<nav class="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-name">
+            <i class="bi bi-receipt-cutoff me-2 text-warning"></i>BizBill
+        </div>
+        <div class="brand-sub">Billing & Analytics</div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <div class="nav-section">Overview</div>
+        <a href="{% url 'dashboard' %}"
+           class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+
+        <div class="nav-section">Billing</div>
+        <a href="{% url 'invoice_list' %}"
+           class="{% if 'invoice' in request.resolver_match.url_name %}active{% endif %}">
+            <i class="bi bi-file-earmark-text"></i> Invoices
+        </a>
+        <a href="{% url 'invoice_create' %}">
+            <i class="bi bi-plus-circle"></i> New Invoice
+        </a>
+        <a href="{% url 'customer_list' %}"
+           class="{% if 'customer' in request.resolver_match.url_name %}active{% endif %}">
+            <i class="bi bi-people"></i> Customers
+        </a>
+
+        <div class="nav-section">Inventory</div>
+        <a href="{% url 'product_list' %}"
+           class="{% if 'product' in request.resolver_match.url_name %}active{% endif %}">
+            <i class="bi bi-box-seam"></i> Products
+        </a>
+
+        <div class="nav-section">Finance</div>
+        <a href="{% url 'expense_list' %}"
+           class="{% if 'expense' in request.resolver_match.url_name %}active{% endif %}">
+            <i class="bi bi-wallet2"></i> Expenses
+        </a>
+        <a href="{% url 'revenue_report' %}"
+           class="{% if request.resolver_match.url_name == 'revenue_report' %}active{% endif %}">
+            <i class="bi bi-bar-chart-line"></i> Revenue Report
+        </a>
+
+        <div class="nav-section">System</div>
+        <a href="/admin/">
+            <i class="bi bi-shield-check"></i> Admin Panel
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <i class="bi bi-person-circle me-1"></i>
+        {{ user.username }}
+        <a href="{% url 'logout' %}" class="float-end text-warning text-decoration-none">
+            <i class="bi bi-box-arrow-right"></i>
+        </a>
+    </div>
+</nav>
+
+<!-- ── Main ── -->
+<div class="main">
+    <div class="topbar">
+        <div class="topbar-title">
+            {% block page_title %}BizBill{% endblock %}
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'invoice_create' %}" class="btn btn-accent btn-sm">
+                <i class="bi bi-plus-lg me-1"></i> New Invoice
+            </a>
+        </div>
+    </div>
+
+    <!-- Flash messages -->
+    {% if messages %}
+    <div style="position:fixed; top:80px; right:20px; z-index:9999; min-width:300px;">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="page-content">
+        {% block content %}{% endblock %}
+    </div>
+</div>
+
+{% else %}
+    {% block auth_content %}{% endblock %}
+{% endif %}
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>

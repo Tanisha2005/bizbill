@@ -9,7 +9,7 @@ https://docs.djangoproject.com/en/4.2/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/4.2/ref/settings/
 """
-
+from ensurepip import bootstrap
 from pathlib import Path
 
 from django.conf.global_settings import STATIC_URL, STATICFILES_DIRS, STATIC_ROOT
@@ -146,3 +146,13 @@ CRISPY_TEMPLATE_PACK = 'bootstrap5'
 LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/dashboard/'
 LOGOUT_REDIRECT_URL = '/login/'
+
+# Add bootstrap for UI
+CRISPY_ALLOWED_TEMPLATE_PACKS = 'bootstrap5'
+CRISPY_TEMPLATE_PACK = 'boostrap5'
+
+LOGIN_URL= '/login/'
+LOGIN_REDIRECT_URL='/analytics/dashboard/'
+LOGOUT_REDIRECT_URL='/login/'
+
+
