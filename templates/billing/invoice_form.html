@@ -1,9 +1,403 @@
-<!DOCTYPE html>
-<html>
-<head><title>New Invoice</title></head>
-<body>
-    <h1>New Invoice</h1>
-    <p>Coming soon...</p>
-    <a href="/billing/invoices/">Back</a>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}New Invoice{% endblock %}
+{% block page_title %}Create New Invoice{% endblock %}
+
+{% block content %}
+<form method="POST" id="invoiceForm">
+{% csrf_token %}
+<input type="hidden" name="items_json" id="itemsJson" value="[]">
+
+<div class="row g-3">
+
+    <!-- Left column: Invoice details + line items -->
+    <div class="col-xl-8">
+
+        <!-- Invoice Details Card -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i>Invoice Details
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Customer</label>
+                        {{ form.customer }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Supply Type</label>
+                        {{ form.supply_type }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Invoice Date</label>
+                        {{ form.invoice_date }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Due Date</label>
+                        {{ form.due_date }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Discount %</label>
+                        {{ form.discount_percent }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold">Notes</label>
+                        {{ form.notes }}
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Line Items Card -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>
+                    <i class="bi bi-list-ul me-2"></i>Line Items
+                </span>
+                <button type="button" class="btn btn-primary btn-sm"
+                        onclick="openProductModal()">
+                    <i class="bi bi-plus-lg me-1"></i> Add Item
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-modern mb-0">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-end">Qty</th>
+                            <th class="text-end">Rate (₹)</th>
+                            <th class="text-end">GST%</th>
+                            <th class="text-end">Amount</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsBody">
+                        <tr id="emptyRow">
+                            <td colspan="6" class="text-center text-muted py-4">
+                                Click "Add Item" to add products
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Right column: Live summary -->
+    <div class="col-xl-4">
+        <div class="card sticky-top" style="top:80px;">
+            <div class="card-header">
+                <i class="bi bi-calculator me-2"></i>Invoice Summary
+            </div>
+            <div class="card-body">
+                <table class="table table-sm table-borderless mb-0">
+                    <tr>
+                        <td class="text-muted">Subtotal</td>
+                        <td class="text-end fw-bold" id="sumSubtotal">₹0.00</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Discount</td>
+                        <td class="text-end text-danger" id="sumDiscount">
+                            -₹0.00
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Taxable Amt</td>
+                        <td class="text-end" id="sumTaxable">₹0.00</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">CGST</td>
+                        <td class="text-end" id="sumCgst">₹0.00</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">SGST</td>
+                        <td class="text-end" id="sumSgst">₹0.00</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">IGST</td>
+                        <td class="text-end" id="sumIgst">₹0.00</td>
+                    </tr>
+                    <tr class="border-top">
+                        <td><strong>Grand Total</strong></td>
+                        <td class="text-end fw-bold text-primary fs-5"
+                            id="sumTotal">₹0.00</td>
+                    </tr>
+                </table>
+                <hr>
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-accent">
+                        <i class="bi bi-check-circle me-1"></i> Save Invoice
+                    </button>
+                    <a href="{% url 'invoice_list' %}"
+                       class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+</form>
+
+<!-- Product Selection Modal -->
+<div class="modal fade" id="productModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Select Product</h5>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="productSearch"
+                       class="form-control mb-3"
+                       placeholder="Search products...">
+                <div class="table-responsive">
+                    <table class="table table-modern table-hover">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th class="text-end">Price</th>
+                                <th>GST</th>
+                                <th>Stock</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="productTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ─────────────────────────────────────────────────────
+// STEP 1: Get products data from Django
+// Django passed this as JSON in the view
+// {{ products_json|safe }} prints the JSON directly into JS
+// ─────────────────────────────────────────────────────
+const PRODUCTS = {{ products_json|safe }};
+
+// Format number as Indian rupees
+const fmt = n => '₹' + parseFloat(n).toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+});
+
+// This array holds all the items added to the invoice
+let items = [];
+
+// ─────────────────────────────────────────────────────
+// STEP 2: Open the product modal
+// ─────────────────────────────────────────────────────
+function openProductModal() {
+    renderProductTable(PRODUCTS);
+    new bootstrap.Modal(
+        document.getElementById('productModal')
+    ).show();
+}
+
+// ─────────────────────────────────────────────────────
+// STEP 3: Render product table inside modal
+// ─────────────────────────────────────────────────────
+function renderProductTable(products) {
+    const tbody = document.getElementById('productTableBody');
+    if (products.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">
+            No products found.</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = products.map(p => `
+        <tr>
+            <td><strong>${p.name}</strong></td>
+            <td class="text-end">${fmt(p.selling_price)}</td>
+            <td>${p.gst_rate}%</td>
+            <td>${parseFloat(p.stock_quantity).toFixed(2)}</td>
+            <td>
+                <button class="btn btn-primary btn-sm"
+                        onclick="selectProduct(${p.id})">
+                    Select
+                </button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+// ─────────────────────────────────────────────────────
+// STEP 4: Search filter in modal
+// ─────────────────────────────────────────────────────
+document.getElementById('productSearch').addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    const filtered = PRODUCTS.filter(p =>
+        p.name.toLowerCase().includes(q)
+    );
+    renderProductTable(filtered);
+});
+
+// ─────────────────────────────────────────────────────
+// STEP 5: When user clicks Select on a product
+// ─────────────────────────────────────────────────────
+function selectProduct(productId) {
+    const p = PRODUCTS.find(x => x.id === productId);
+    if (!p) return;
+
+    // Close the modal
+    bootstrap.Modal.getInstance(
+        document.getElementById('productModal')
+    ).hide();
+
+    // Add product to items array
+    items.push({
+        product_id:   p.id,
+        product_name: p.name,
+        description:  p.name,
+        quantity:     1,
+        unit_price:   parseFloat(p.selling_price),
+        gst_rate:     p.gst_rate,
+    });
+
+    renderItemsTable();
+}
+
+// ─────────────────────────────────────────────────────
+// STEP 6: Render line items in invoice table
+// ─────────────────────────────────────────────────────
+function renderItemsTable() {
+    const tbody = document.getElementById('itemsBody');
+
+    if (items.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="text-center text-muted py-4">
+                    Click "Add Item" to add products
+                </td>
+            </tr>`;
+        updateTotals();
+        return;
+    }
+
+    tbody.innerHTML = items.map((item, i) => `
+        <tr>
+            <td><strong>${item.product_name}</strong></td>
+            <td class="text-end">
+                <input type="number"
+                       class="form-control form-control-sm text-end"
+                       style="width:80px"
+                       value="${item.quantity}"
+                       min="0.01" step="0.01"
+                       onchange="items[${i}].quantity =
+                           parseFloat(this.value) || 1;
+                           renderItemsTable()">
+            </td>
+            <td class="text-end">
+                <input type="number"
+                       class="form-control form-control-sm text-end"
+                       style="width:110px"
+                       value="${item.unit_price}"
+                       min="0" step="0.01"
+                       onchange="items[${i}].unit_price =
+                           parseFloat(this.value) || 0;
+                           renderItemsTable()">
+            </td>
+            <td class="text-end">${item.gst_rate}%</td>
+            <td class="text-end fw-bold">
+                ${fmt(item.quantity * item.unit_price)}
+            </td>
+            <td>
+                <button type="button"
+                        class="btn btn-outline-danger btn-sm"
+                        onclick="removeItem(${i})">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        </tr>
+    `).join('');
+
+    updateTotals();
+}
+
+// ─────────────────────────────────────────────────────
+// STEP 7: Remove an item
+// ─────────────────────────────────────────────────────
+function removeItem(i) {
+    items.splice(i, 1);
+    renderItemsTable();
+}
+
+// ─────────────────────────────────────────────────────
+// STEP 8: Live GST calculation
+// This runs every time qty, price, discount changes
+// ─────────────────────────────────────────────────────
+function updateTotals() {
+    const discountPct = parseFloat(
+        document.querySelector('[name=discount_percent]')?.value || 0
+    );
+    const supplyType = document.querySelector('[name=supply_type]')?.value
+                       || 'intrastate';
+
+    let subtotal = 0;
+    let cgst = 0, sgst = 0, igst = 0;
+
+    items.forEach(item => {
+        const lineTotal = item.quantity * item.unit_price;
+        subtotal += lineTotal;
+
+        // Each item taxable value after discount
+        const taxable = lineTotal * (1 - discountPct / 100);
+
+        if (supplyType === 'intrastate') {
+            // Split equally — 9%+9% for 18% GST
+            cgst += taxable * item.gst_rate / 200;
+            sgst += taxable * item.gst_rate / 200;
+        } else {
+            // Full rate as IGST
+            igst += taxable * item.gst_rate / 100;
+        }
+    });
+
+    const discountAmt = subtotal * discountPct / 100;
+    const taxableAmt  = subtotal - discountAmt;
+    const grandTotal  = Math.round(taxableAmt + cgst + sgst + igst);
+
+    // Update summary display
+    document.getElementById('sumSubtotal').textContent = fmt(subtotal);
+    document.getElementById('sumDiscount').textContent = '-' + fmt(discountAmt);
+    document.getElementById('sumTaxable').textContent  = fmt(taxableAmt);
+    document.getElementById('sumCgst').textContent     = fmt(cgst);
+    document.getElementById('sumSgst').textContent     = fmt(sgst);
+    document.getElementById('sumIgst').textContent     = fmt(igst);
+    document.getElementById('sumTotal').textContent    = fmt(grandTotal);
+
+    // Save items to hidden field
+    document.getElementById('itemsJson').value = JSON.stringify(items);
+}
+
+// ─────────────────────────────────────────────────────
+// STEP 9: Recalculate when discount or supply type changes
+// ─────────────────────────────────────────────────────
+document.addEventListener('change', function(e) {
+    if (e.target.name === 'discount_percent' ||
+        e.target.name === 'supply_type') {
+        updateTotals();
+    }
+});
+
+// ─────────────────────────────────────────────────────
+// STEP 10: Validate before submit
+// ─────────────────────────────────────────────────────
+document.getElementById('invoiceForm').addEventListener('submit', function(e) {
+    if (items.length === 0) {
+        e.preventDefault();
+        alert('Please add at least one item to the invoice.');
+        return;
+    }
+    // Write final items to hidden field
+    document.getElementById('itemsJson').value = JSON.stringify(items);
+});
+</script>
+{% endblock %}

@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% load crispy_forms_tags %}
 {% block title %}{{ action }} Product{% endblock %}
 {% block page_title %}{{ action }} Product{% endblock %}
 
@@ -11,14 +10,67 @@
                 <i class="bi bi-box-seam me-2"></i>Product Details
             </div>
             <div class="card-body">
-                <form method="POST">
+                <form method="POST" action="">
                     {% csrf_token %}
-                    {% crispy form %}
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-bold">Name *</label>
+                            {{ form.name }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">SKU / Item Code</label>
+                            {{ form.sku }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Category</label>
+                            {{ form.category }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Unit *</label>
+                            {{ form.unit }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Selling Price *</label>
+                            {{ form.selling_price }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Cost Price</label>
+                            {{ form.cost_price }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">GST Rate *</label>
+                            {{ form.gst_rate }}
+                            <small class="text-muted">
+                                5% general store | 18% stationery | 24% special
+                            </small>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">HSN Code</label>
+                            {{ form.hsn_code }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Stock Quantity *</label>
+                            {{ form.stock_quantity }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Low Stock Alert *</label>
+                            {{ form.low_stock_alert }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold">Description</label>
+                            {{ form.description }}
+                        </div>
+                        <div class="col-12">
+                            {{ form.is_active }}
+                            <label class="form-label ms-1">Is Active</label>
+                        </div>
+                    </div>
                     <hr>
                     <button type="submit" class="btn btn-primary">
                         Save Product
                     </button>
-                    <a href="{% url 'product_list' %}" class="btn btn-outline-secondary ms-2">
+                    <a href="{% url 'product_list' %}"
+                       class="btn btn-outline-secondary ms-2">
                         Cancel
                     </a>
                 </form>

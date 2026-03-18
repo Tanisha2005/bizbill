@@ -1,47 +1,11 @@
-# from django.shortcuts import render, redirect, get_object_or_404
-# from django.contrib.auth.decorators import login_required
-# from django.contrib import messages
-# from core.models import BusinessProfile, Product, Customer, Expense
-# from .models import Invoice, InvoiceItem, Payment
-#
-#
-# def get_business(request):
-#     return get_object_or_404(BusinessProfile, user=request.user)
-#
-#
-# @login_required
-# def invoice_list(request):
-#     business = get_business(request)
-#     invoices = Invoice.objects.filter(business=business).select_related('customer')
-#     return render(request, 'billing/invoice_list.html', {'invoices': invoices})
-#
-#
-# @login_required
-# def product_list(request):
-#     business = get_business(request)
-#     products = Product.objects.filter(business=business)
-#     return render(request, 'billing/product_list.html', {'products': products})
-#
-#
-# @login_required
-# def customer_list(request):
-#     business = get_business(request)
-#     customers = Customer.objects.filter(business=business)
-#     return render(request, 'billing/customer_list.html', {'customers': customers})
-#
-#
-# @login_required
-# def expense_list(request):
-#     business = get_business(request)
-#     expenses = Expense.objects.filter(business=business)
-#     return render(request, 'billing/expense_list.html', {'expenses': expenses})
-
-
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db import transaction
 from django.http import HttpResponse, JsonResponse
+from django.db.models import Sum
+from django.utils import timezone
+from datetime import timedelta
 from decimal import Decimal
 import json
 
@@ -54,30 +18,33 @@ def get_business(request):
     return get_object_or_404(BusinessProfile, user=request.user)
 
 
-# ── INVOICES ──────────────────────────────────────────────────────────────────
-
 @login_required
 def invoice_list(request):
     business = get_business(request)
-    invoices = Invoice.objects.filter(business=business).select_related('customer')
-    return render(request, 'billing/invoice_list.html', {'invoices': invoices})
+    invoices = Invoice.objects.filter(
+        business=business
+    ).select_related('customer')
+    return render(request, 'billing/invoice_list.html', {
+        'invoices': invoices
+    })
 
 
 @login_required
 def invoice_create(request):
     business = get_business(request)
-
     if request.method == 'POST':
         form = InvoiceForm(request.POST, business=business)
         if form.is_valid():
             with transaction.atomic():
                 invoice = form.save(commit=False)
                 invoice.business = business
+                invoice.status = 'draft'
                 if not invoice.invoice_number:
                     invoice.invoice_number = invoice.generate_invoice_number()
                 invoice.save()
-
-                items_data = json.loads(request.POST.get('items_json', '[]'))
+                items_data = json.loads(
+                    request.POST.get('items_json', '[]')
+                )
                 for item in items_data:
                     product = Product.objects.get(pk=item['product_id'])
                     InvoiceItem.objects.create(
@@ -89,11 +56,14 @@ def invoice_create(request):
                     )
                     product.stock_quantity -= Decimal(str(item['quantity']))
                     product.save()
-
                 invoice.calculate_totals()
-                messages.success(request, f"Invoice {invoice.invoice_number} created!")
+                messages.success(
+                    request,
+                    f"Invoice {invoice.invoice_number} created!"
+                )
                 return redirect('invoice_detail', pk=invoice.pk)
         else:
+            print("INVOICE ERRORS:", form.errors)
             messages.error(request, "Please fix the errors below.")
     else:
         form = InvoiceForm(business=business)
@@ -105,7 +75,9 @@ def invoice_create(request):
     return render(request, 'billing/invoice_form.html', {
         'form': form,
         'products_json': json.dumps(list(products), default=str),
-        'customers': Customer.objects.filter(business=business, is_active=True),
+        'customers': Customer.objects.filter(
+            business=business, is_active=True
+        ),
     })
 
 
@@ -131,7 +103,10 @@ def invoice_pay(request, pk):
             payment = form.save(commit=False)
             payment.invoice = invoice
             payment.save()
-            messages.success(request, f"Payment of ₹{payment.amount} recorded!")
+            messages.success(
+                request,
+                f"Payment of ₹{payment.amount} recorded!"
+            )
     return redirect('invoice_detail', pk=pk)
 
 
@@ -142,7 +117,9 @@ def invoice_pdf(request, pk):
     invoice = get_object_or_404(Invoice, pk=pk, business=business)
     buffer = generate_invoice_pdf(invoice)
     response = HttpResponse(buffer, content_type='application/pdf')
-    response['Content-Disposition'] = f'attachment; filename="Invoice-{invoice.invoice_number}.pdf"'
+    response['Content-Disposition'] = (
+        f'attachment; filename="Invoice-{invoice.invoice_number}.pdf"'
+    )
     return response
 
 
@@ -155,16 +132,20 @@ def invoice_delete(request, pk):
         invoice.delete()
         messages.success(request, f"Invoice {num} deleted.")
         return redirect('invoice_list')
-    return render(request, 'billing/invoice_confirm_delete.html', {'invoice': invoice})
+    return render(request, 'billing/invoice_confirm_delete.html', {
+        'invoice': invoice
+    })
 
-
-# ── PRODUCTS ──────────────────────────────────────────────────────────────────
 
 @login_required
 def product_list(request):
     business = get_business(request)
-    products = Product.objects.filter(business=business).select_related('category')
-    return render(request, 'billing/product_list.html', {'products': products})
+    products = Product.objects.filter(
+        business=business
+    ).select_related('category')
+    return render(request, 'billing/product_list.html', {
+        'products': products
+    })
 
 
 @login_required
@@ -178,9 +159,14 @@ def product_create(request):
             product.save()
             messages.success(request, f"Product '{product.name}' added!")
             return redirect('product_list')
+        else:
+            print("PRODUCT ERRORS:", form.errors)
     else:
         form = ProductForm()
-    return render(request, 'billing/product_form.html', {'form': form, 'action': 'Add'})
+    return render(request, 'billing/product_form.html', {
+        'form': form,
+        'action': 'Add'
+    })
 
 
 @login_required
@@ -193,18 +179,23 @@ def product_edit(request, pk):
             form.save()
             messages.success(request, "Product updated!")
             return redirect('product_list')
+        else:
+            print("PRODUCT EDIT ERRORS:", form.errors)
     else:
         form = ProductForm(instance=product)
-    return render(request, 'billing/product_form.html', {'form': form, 'action': 'Edit'})
+    return render(request, 'billing/product_form.html', {
+        'form': form,
+        'action': 'Edit'
+    })
 
-
-# ── CUSTOMERS ─────────────────────────────────────────────────────────────────
 
 @login_required
 def customer_list(request):
     business = get_business(request)
     customers = Customer.objects.filter(business=business)
-    return render(request, 'billing/customer_list.html', {'customers': customers})
+    return render(request, 'billing/customer_list.html', {
+        'customers': customers
+    })
 
 
 @login_required
@@ -216,25 +207,26 @@ def customer_create(request):
             customer = form.save(commit=False)
             customer.business = business
             customer.save()
-            messages.success(request, f"Customer '{customer.name}' added!")
+            messages.success(
+                request,
+                f"Customer '{customer.name}' added!"
+            )
             return redirect('customer_list')
+        else:
+            print("CUSTOMER ERRORS:", form.errors)
     else:
         form = CustomerForm()
-    return render(request, 'billing/customer_form.html', {'form': form, 'action': 'Add'})
+    return render(request, 'billing/customer_form.html', {
+        'form': form,
+        'action': 'Add'
+    })
 
-
-# ── EXPENSES ──────────────────────────────────────────────────────────────────
 
 @login_required
 def expense_list(request):
-    from django.utils import timezone
-    from datetime import timedelta
-    from django.db.models import Sum
-
     business = get_business(request)
     period = request.GET.get('period', 'monthly')
     today = timezone.now().date()
-
     expenses = Expense.objects.filter(business=business)
 
     if period == 'daily':
@@ -245,7 +237,10 @@ def expense_list(request):
         expenses = expenses.filter(date__gte=week_start)
         label = 'This Week'
     elif period == 'monthly':
-        expenses = expenses.filter(date__year=today.year, date__month=today.month)
+        expenses = expenses.filter(
+            date__year=today.year,
+            date__month=today.month
+        )
         label = 'This Month'
     elif period == 'yearly':
         expenses = expenses.filter(date__year=today.year)
@@ -254,19 +249,22 @@ def expense_list(request):
         label = 'All Time'
 
     total = expenses.aggregate(total=Sum('amount'))['total'] or 0
-    by_category = expenses.values('category').annotate(total=Sum('amount')).order_by('-total')
+    by_category = expenses.values('category').annotate(
+        total=Sum('amount')
+    ).order_by('-total')
     period_choices = [
-        ('daily', 'Today'), ('weekly', 'This Week'),
-        ('monthly', 'This Month'), ('yearly', 'This Year'),
-        ('all', 'All Time'),
+        ('daily',   'Today'),
+        ('weekly',  'This Week'),
+        ('monthly', 'This Month'),
+        ('yearly',  'This Year'),
+        ('all',     'All Time'),
     ]
-
     return render(request, 'billing/expense_list.html', {
-        'expenses': expenses,
-        'total': total,
-        'period': period,
-        'label': label,
-        'by_category': by_category,
+        'expenses':       expenses,
+        'total':          total,
+        'period':         period,
+        'label':          label,
+        'by_category':    by_category,
         'period_choices': period_choices,
     })
 
@@ -282,21 +280,23 @@ def expense_create(request):
             expense.save()
             messages.success(request, "Expense recorded!")
             return redirect('expense_list')
+        else:
+            print("EXPENSE ERRORS:", form.errors)
     else:
         form = ExpenseForm()
-    return render(request, 'billing/expense_form.html', {'form': form})
+    return render(request, 'billing/expense_form.html', {
+        'form': form
+    })
 
-
-# ── API ───────────────────────────────────────────────────────────────────────
 
 @login_required
 def api_product_detail(request, pk):
     product = get_object_or_404(Product, pk=pk)
     return JsonResponse({
-        'id': product.id,
-        'name': product.name,
-        'price': str(product.selling_price),
+        'id':       product.id,
+        'name':     product.name,
+        'price':    str(product.selling_price),
         'gst_rate': product.gst_rate,
-        'unit': product.unit,
-        'stock': str(product.stock_quantity),
+        'unit':     product.unit,
+        'stock':    str(product.stock_quantity),
     })
