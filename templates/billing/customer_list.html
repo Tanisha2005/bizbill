@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<head><title>Customers</title></head>
+<body>
+    <h1>Customers</h1>
+    {% for customer in customers %}
+    <p>{{ customer.name }} — {{ customer.get_customer_type_display }}</p>
+    {% empty %}
+    <p>No customers yet.</p>
+    {% endfor %}
+    <a href="/analytics/dashboard/">Back</a>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head><title>Invoices - BizBill</title></head>
+<body>
+    <h1>Invoices</h1>
+    <a href="/billing/invoices/new/">+ New Invoice</a>
+    <hr>
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Invoice #</th>
+                <th>Customer</th>
+                <th>Date</th>
+                <th>Total</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for invoice in invoices %}
+            <tr>
+                <td>{{ invoice.invoice_number }}</td>
+                <td>{{ invoice.customer.name }}</td>
+                <td>{{ invoice.invoice_date }}</td>
+                <td>₹{{ invoice.grand_total }}</td>
+                <td>{{ invoice.get_status_display }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5">No invoices yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <br>
+    <a href="/analytics/dashboard/">Back to Dashboard</a>
+</body>
+</html>

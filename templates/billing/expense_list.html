@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head><title>Expenses</title></head>
+<body>
+    <h1>Expenses — {{ label }}</h1>
+    <p>Total: ₹{{ total }}</p>
+    {% for expense in expenses %}
+    <p>{{ expense.title }} — ₹{{ expense.amount }} — {{ expense.date }}</p>
+    {% empty %}
+    <p>No expenses yet.</p>
+    {% endfor %}
+    <a href="/analytics/dashboard/">Back</a>
+</body>
+</html>
+```
+
+---
+
+Save all files then visit:
+```
+http://127.0.0.1:8000/billing/invoices/
