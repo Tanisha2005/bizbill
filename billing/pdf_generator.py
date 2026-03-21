@@ -7,7 +7,7 @@ from reportlab.platypus import (
     Paragraph, Spacer, HRFlowable
 )
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.enums import TA_RIGHT, TA_CENTER, TA_LEFT
+from reportlab.lib.enums import TA_RIGHT, TA_LEFT
 
 
 def generate_invoice_pdf(invoice):
@@ -24,14 +24,12 @@ def generate_invoice_pdf(invoice):
     styles = getSampleStyleSheet()
     story = []
 
-    # -------- Colours ------------------------------------
     NAVY  = colors.HexColor('#1a237e')
     WHITE = colors.white
     LIGHT = colors.HexColor('#f0f2f8')
     GRAY  = colors.HexColor('#757575')
     RED   = colors.HexColor('#c62828')
 
-    # -------- Styles ------------------------------------
     normal_style = ParagraphStyle(
         'normal_custom',
         fontSize=9,
@@ -50,7 +48,7 @@ def generate_invoice_pdf(invoice):
     biz  = invoice.business
     cust = invoice.customer
 
-    # -------- Header: Business name LEFT, TAX INVOICE RIGHT -------------------------------
+    # ── Header ────────────────────────────────────────────────────
     header_data = [[
         Paragraph(
             f'<font size="16" color="#1a237e"><b>{biz.name}</b></font>',
@@ -66,20 +64,16 @@ def generate_invoice_pdf(invoice):
             )
         ),
     ]]
-    header_table = Table(
-        header_data,
-        colWidths=[110*mm, 70*mm]
-    )
+    header_table = Table(header_data, colWidths=[110*mm, 70*mm])
     header_table.setStyle(TableStyle([
         ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
     ]))
     story.append(header_table)
     story.append(HRFlowable(
-        width='100%', thickness=2,
-        color=NAVY, spaceAfter=4
+        width='100%', thickness=2, color=NAVY, spaceAfter=4
     ))
 
-    # -------- Business info + Invoice info --------------------------------------
+    # ── Business info + Invoice info ──────────────────────────────
     biz_text = (
         f"{biz.address}, {biz.city} - {biz.pincode}<br/>"
         f"<b>GSTIN:</b> {biz.gstin or 'N/A'}<br/>"
@@ -87,6 +81,8 @@ def generate_invoice_pdf(invoice):
     )
     if biz.email:
         biz_text += f"<br/><b>Email:</b> {biz.email}"
+    if biz.fssai:
+        biz_text += f"<br/><b>FSSAI:</b> {biz.fssai}"
 
     inv_text = (
         f"<b>Invoice No:</b> {invoice.invoice_number}<br/>"
@@ -107,7 +103,7 @@ def generate_invoice_pdf(invoice):
     story.append(info_table)
     story.append(Spacer(1, 4*mm))
 
-    # -------- Bill To ------------------------------------
+    # ── Bill To ───────────────────────────────────────────────────
     bill_text = f"<b>Bill To:</b><br/><b>{cust.name}</b><br/>"
     if cust.address:
         bill_text += f"{cust.address}<br/>"
@@ -130,7 +126,7 @@ def generate_invoice_pdf(invoice):
     story.append(bill_table)
     story.append(Spacer(1, 4*mm))
 
-    # -------- Line Items Table ------------------------------------
+    # ── Line Items Table ──────────────────────────────────────────
     items_header = [
         '#', 'Item / Description', 'HSN',
         'Qty', 'Unit', 'Rate (Rs.)', 'GST%', 'Amount (Rs.)'
@@ -149,15 +145,8 @@ def generate_invoice_pdf(invoice):
             f"{item.line_total:,.2f}",
         ])
 
-    col_widths = [
-        8*mm, 52*mm, 15*mm,
-        15*mm, 13*mm, 25*mm, 15*mm, 27*mm
-    ]
-    items_table = Table(
-        items_data,
-        colWidths=col_widths,
-        repeatRows=1
-    )
+    col_widths = [8*mm, 52*mm, 15*mm, 15*mm, 13*mm, 25*mm, 15*mm, 27*mm]
+    items_table = Table(items_data, colWidths=col_widths, repeatRows=1)
     items_table.setStyle(TableStyle([
         ('BACKGROUND',     (0, 0), (-1, 0),  NAVY),
         ('TEXTCOLOR',      (0, 0), (-1, 0),  WHITE),
@@ -174,21 +163,19 @@ def generate_invoice_pdf(invoice):
     story.append(items_table)
     story.append(Spacer(1, 4*mm))
 
-    # -------- Totals ------------------------------------
+    # ── Totals ────────────────────────────────────────────────────
     def money(val):
         return f"Rs. {val:,.2f}"
 
-    totals_rows = [
-        ['Subtotal', money(invoice.subtotal)],
-    ]
+    totals_rows = [['Subtotal', money(invoice.subtotal)]]
+
     if invoice.discount_percent > 0:
         totals_rows.append([
             f'Discount ({invoice.discount_percent}%)',
             f'- {money(invoice.discount_amount)}'
         ])
-    totals_rows.append(
-        ['Taxable Amount', money(invoice.taxable_amount)]
-    )
+
+    totals_rows.append(['Taxable Amount', money(invoice.taxable_amount)])
 
     if invoice.supply_type == 'intrastate':
         totals_rows.append(['CGST', money(invoice.cgst_amount)])
@@ -204,10 +191,7 @@ def generate_invoice_pdf(invoice):
     totals_rows.append(['Amount Paid', money(invoice.amount_paid)])
     totals_rows.append(['Balance Due', money(invoice.amount_due)])
 
-    totals_table = Table(
-        totals_rows,
-        colWidths=[65*mm, 45*mm]
-    )
+    totals_table = Table(totals_rows, colWidths=[65*mm, 45*mm])
     totals_table.setStyle(TableStyle([
         ('ALIGN',      (0, 0), (-1, -1), 'RIGHT'),
         ('FONTSIZE',   (0, 0), (-1, -1), 8),
@@ -221,14 +205,11 @@ def generate_invoice_pdf(invoice):
         ('FONTNAME',   (0, -1), (-1, -1), 'Helvetica-Bold'),
     ]))
 
-    wrapper = Table(
-        [['', totals_table]],
-        colWidths=[70*mm, 110*mm]
-    )
+    wrapper = Table([['', totals_table]], colWidths=[70*mm, 110*mm])
     story.append(wrapper)
     story.append(Spacer(1, 6*mm))
 
-    # -------- Bank Details + Signature ------------------------------------
+    # ── Bank Details + UPI + Signature ───────────────────────────
     bank_text = ''
     if biz.bank_name:
         bank_text = (
@@ -236,6 +217,12 @@ def generate_invoice_pdf(invoice):
             f"Bank: {biz.bank_name}<br/>"
             f"A/C No: {biz.account_number}<br/>"
             f"IFSC: {biz.ifsc}"
+        )
+    if biz.upi_numbers:
+        bank_text += (
+            f"<br/><br/>"
+            f"<b>UPI / Online Payment:</b><br/>"
+            f"{biz.upi_numbers}"
         )
 
     sign_text = (
@@ -249,39 +236,32 @@ def generate_invoice_pdf(invoice):
         Paragraph(bank_text, normal_style),
         Paragraph(sign_text, right_style),
     ]]
-    footer_table = Table(
-        footer_data,
-        colWidths=[95*mm, 85*mm]
-    )
+    footer_table = Table(footer_data, colWidths=[95*mm, 85*mm])
     footer_table.setStyle(TableStyle([
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
     ]))
     story.append(footer_table)
     story.append(HRFlowable(
-        width='100%', thickness=0.5,
-        color=GRAY, spaceBefore=4
+        width='100%', thickness=0.5, color=GRAY, spaceBefore=4
     ))
 
-    # ------ Notes & Terms ---------------------------------------
+    # ── Notes & Terms ─────────────────────────────────────────────
     if invoice.notes:
         story.append(Spacer(1, 2*mm))
         story.append(Paragraph(
-            f'<b>Notes:</b> {invoice.notes}',
-            normal_style
+            f'<b>Notes:</b> {invoice.notes}', normal_style
         ))
     if invoice.terms:
         story.append(Spacer(1, 2*mm))
         story.append(Paragraph(
             f'<b>Terms & Conditions:</b> {invoice.terms}',
             ParagraphStyle(
-                'terms',
-                fontSize=8,
-                textColor=GRAY,
-                fontName='Helvetica'
+                'terms', fontSize=8,
+                textColor=GRAY, fontName='Helvetica'
             )
         ))
 
-    # ---- Build PDF ------------------------------------
+    # ── Build ─────────────────────────────────────────────────────
     doc.build(story)
     buffer.seek(0)
     return buffer

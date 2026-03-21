@@ -1,8 +1,164 @@
-<!DOCTYPE html>
-<html>
-<head><title>Expense Analytics - BizBill</title></head>
-<body>
-    <h1>Expense Analytics</h1>
-    <a href="/analytics/dashboard/">Back to Dashboard</a>
-</body>
-</html>
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Expense Analytics{% endblock %}
+{% block page_title %}Expense Analytics{% endblock %}
+
+{% block content %}
+
+<!-- Total this year -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div class="kpi-label">Total Expenses This Year</div>
+            <div class="kpi-value text-danger">
+                ₹{{ total_this_year|floatformat:0|intcomma }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+
+    <!-- Monthly Expenses Chart -->
+    <div class="col-xl-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bar-chart me-2"></i>
+                Monthly Expenses
+            </div>
+            <div class="card-body">
+                <canvas id="monthlyChart" height="260"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- By Category Pie Chart -->
+    <div class="col-xl-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-pie-chart me-2 text-warning"></i>
+                By Category
+            </div>
+            <div class="card-body">
+                <canvas id="categoryChart" height="260"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Expenses Table -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>
+            <i class="bi bi-wallet2 me-2"></i>Recent Expenses
+        </span>
+        <a href="{% url 'expense_create' %}" class="btn btn-accent btn-sm">
+            <i class="bi bi-plus-lg me-1"></i> Add Expense
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-modern mb-0">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for exp in expenses %}
+                <tr>
+                    <td>{{ exp.title }}</td>
+                    <td>
+                        <span class="badge bg-light text-dark border">
+                            {{ exp.get_category_display }}
+                        </span>
+                    </td>
+                    <td class="text-muted">
+                        {{ exp.date|date:"d M Y" }}
+                    </td>
+                    <td class="text-end text-danger fw-bold">
+                        ₹{{ exp.amount|floatformat:2|intcomma }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center text-muted py-4">
+                        No expenses recorded yet.
+                        <a href="{% url 'expense_create' %}">Add your first expense</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const monthly    = {{ monthly_json|safe }};
+const byCategory = {{ by_category_json|safe }};
+
+const COLORS = [
+    '#1a237e', '#ff6f00', '#2e7d32', '#c62828',
+    '#6a1b9a', '#00838f', '#558b2f', '#4e342e'
+];
+
+// Monthly bar chart
+new Chart(document.getElementById('monthlyChart'), {
+    type: 'bar',
+    data: {
+        labels: monthly.map(d => d.month),
+        datasets: [{
+            label: 'Expenses',
+            data: monthly.map(d => d.amount),
+            backgroundColor: 'rgba(255,111,0,0.75)',
+            borderRadius: 5,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: {
+                ticks: {
+                    callback: v => '₹' + v.toLocaleString('en-IN')
+                },
+                grid: { color: '#f0f2f8' }
+            },
+            x: { grid: { display: false } }
+        }
+    }
+});
+
+// Category pie chart
+new Chart(document.getElementById('categoryChart'), {
+    type: 'doughnut',
+    data: {
+        labels: byCategory.map(d => d.category),
+        datasets: [{
+            data: byCategory.map(d => parseFloat(d.total)),
+            backgroundColor: COLORS,
+            borderWidth: 2,
+            borderColor: '#fff',
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    boxWidth: 10,
+                    font: { size: 10 }
+                }
+            }
+        },
+        cutout: '60%'
+    }
+});
+</script>
+{% endblock %}
