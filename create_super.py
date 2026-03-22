@@ -6,10 +6,6 @@ django.setup()
 
 from django.contrib.auth.models import User
 
-try:
-    User.objects.filter(username='admin').delete()
-    User.objects.create_superuser('admin', 'admin@example.com', 'admin123')
-    raise Exception('SUCCESS: Superuser admin/admin123 created!')
-except Exception as e:
-    raise Exception(str(e))
-```
+User.objects.filter(username='admin').delete()
+user = User.objects.create_superuser('admin', 'admin@example.com', 'admin123')
+print('DONE - user id:', user.id, 'username:', user.username)
