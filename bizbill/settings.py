@@ -95,7 +95,11 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
+
+# Create staticfiles dir if it doesn't exist
+
+os.makedirs(os.path.join(BASE_DIR, 'staticfiles'), exist_ok=True)
 
 # --------- Media files ---------------------------------------------------------------------─
 MEDIA_URL = '/media/'
