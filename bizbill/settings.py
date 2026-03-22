@@ -12,6 +12,9 @@ SECRET_KEY = os.environ.get(
 DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 
 ALLOWED_HOSTS = ['*']
+CSRF_TRUSTED_ORIGINS = [
+    'https://web-production-27edc.up.railway.app',
+]
 
 INSTALLED_APPS = [
     'django.contrib.admin',
