@@ -11,12 +11,14 @@
 
     <style>
         :root {
-            --primary:      #1a237e;
-            --primary-light:#283593;
-            --accent:       #ff6f00;
-            --sidebar-w:    250px;
-            --font:         'Plus Jakarta Sans', sans-serif;
+            --primary:       #1a237e;
+            --primary-light: #283593;
+            --accent:        #ff6f00;
+            --sidebar-w:     250px;
+            --font:          'Plus Jakarta Sans', sans-serif;
         }
+
+        * { box-sizing: border-box; }
 
         body {
             font-family: var(--font);
@@ -24,18 +26,17 @@
             margin: 0;
         }
 
-        /* ── Sidebar ── */
+        /* ── Sidebar ─────────────────────────────────────────── */
         .sidebar {
             position: fixed;
             top: 0; left: 0;
             height: 100vh;
             width: var(--sidebar-w);
-            background: linear-gradient(
-                180deg, #0d1b6e 0%, #1a237e 100%
-            );
+            background: linear-gradient(180deg, #0d1b6e 0%, #1a237e 100%);
             display: flex;
             flex-direction: column;
             z-index: 1000;
+            overflow-y: auto;
         }
 
         .sidebar-brand {
@@ -56,7 +57,10 @@
             letter-spacing: 1.5px;
         }
 
-        .sidebar-nav { flex: 1; padding: 12px 0; overflow-y: auto; }
+        .sidebar-nav {
+            flex: 1;
+            padding: 12px 0;
+        }
 
         .nav-section {
             padding: 14px 20px 4px;
@@ -98,7 +102,7 @@
             color: rgba(255,255,255,0.4);
         }
 
-        /* ── Main ── */
+        /* ── Main ────────────────────────────────────────────── */
         .main {
             margin-left: var(--sidebar-w);
             min-height: 100vh;
@@ -125,7 +129,7 @@
 
         .page-content { padding: 28px; }
 
-        /* ── Cards ── */
+        /* ── Cards ───────────────────────────────────────────── */
         .card {
             border: none;
             border-radius: 16px;
@@ -140,7 +144,7 @@
             border-radius: 16px 16px 0 0 !important;
         }
 
-        /* ── KPI Cards ── */
+        /* ── KPI Cards ───────────────────────────────────────── */
         .kpi-card {
             background: #fff;
             border-radius: 16px;
@@ -176,7 +180,7 @@
             margin-top: 4px;
         }
 
-        /* ── Table ── */
+        /* ── Table ───────────────────────────────────────────── */
         .table-modern {
             border-collapse: separate;
             border-spacing: 0;
@@ -210,7 +214,7 @@
             font-size: 0.875rem;
         }
 
-        /* ── Buttons ── */
+        /* ── Buttons ─────────────────────────────────────────── */
         .btn-primary {
             background: var(--primary);
             border-color: var(--primary);
@@ -233,7 +237,7 @@
             color: #fff;
         }
 
-        /* ── Status badges ── */
+        /* ── Status badges ───────────────────────────────────── */
         .badge-status {
             font-size: 0.7rem;
             padding: 4px 10px;
@@ -248,13 +252,13 @@
         .status-overdue   { background: #ffebee; color: #c62828; }
         .status-cancelled { background: #fce4ec; color: #880e4f; }
 
-        /* ── Progress bar ── */
+        /* ── Progress bar ────────────────────────────────────── */
         .progress {
             border-radius: 10px;
             background: #e8ecf5;
         }
 
-        /* ── Form inputs ── */
+        /* ── Form inputs ─────────────────────────────────────── */
         input[type=text],
         input[type=number],
         input[type=email],
@@ -290,13 +294,34 @@
             cursor: pointer;
         }
 
-        /* ── Messages ── */
+        /* ── Messages ────────────────────────────────────────── */
         .messages-container {
             position: fixed;
             top: 80px;
             right: 20px;
             z-index: 9999;
             min-width: 300px;
+        }
+
+        /* ── Mobile ──────────────────────────────────────────── */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+            .main {
+                margin-left: 0;
+            }
+            .page-content {
+                padding: 16px;
+            }
+            .topbar {
+                padding: 12px 16px;
+            }
+            .kpi-value {
+                font-size: 1.4rem;
+            }
         }
     </style>
 
@@ -384,7 +409,6 @@
         </div>
     </div>
 
-    <!-- Flash messages -->
     {% if messages %}
     <div class="messages-container">
         {% for message in messages %}
@@ -412,7 +436,6 @@
 {% block extra_js %}{% endblock %}
 
 <script>
-    // Auto dismiss alerts after 4 seconds
     document.querySelectorAll('.alert').forEach(a => {
         setTimeout(() => {
             const alert = bootstrap.Alert.getOrCreateInstance(a);
