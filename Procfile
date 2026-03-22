@@ -1,1 +1,1 @@
-web: gunicorn bizbill.wsgi --log-file -
+web: python manage.py migrate && python manage.py collectstatic --noinput && gunicorn bizbill.wsgi --log-file -
