@@ -13,7 +13,7 @@ DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 
 ALLOWED_HOSTS = ['*']
 CSRF_TRUSTED_ORIGINS = [
-    'https://web-production-27edc.up.railway.app',
+    'https://web-production-70a73.up.railway.app',
 ]
 
 INSTALLED_APPS = [
