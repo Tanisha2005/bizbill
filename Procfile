@@ -1,1 +1,1 @@
-web: python manage.py migrate && python manage.py collectstatic --noinput && python create_super.py && gunicorn bizbill.wsgi --log-file -
+web: python manage.py migrate && python create_super.py || true && python manage.py collectstatic --noinput && gunicorn bizbill.wsgi --log-file -
