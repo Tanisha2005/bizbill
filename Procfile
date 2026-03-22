@@ -1,1 +1,1 @@
-web: python manage.py migrate && python manage.py collectstatic --noinput && gunicorn bizbill.wsgi --log-file -
+web: python manage.py migrate && python manage.py collectstatic --noinput && python manage.py createsuperuser --noinput --username admin --email admin@bizbill.com || true && gunicorn bizbill.wsgi --log-file -
