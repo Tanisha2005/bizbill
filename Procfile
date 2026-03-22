@@ -1,1 +1,1 @@
-web: python manage.py migrate && python manage.py collectstatic --noinput && python manage.py shell -c "from django.contrib.auth.models import User; u=User.objects.filter(username='admin').first(); print('User exists:', u is not None); User.objects.filter(username='admin').delete(); User.objects.create_superuser('admin', 'admin@example.com', 'admin123'); print('Superuser created successfully')" && gunicorn bizbill.wsgi --log-file -
+web: python manage.py migrate && python manage.py collectstatic --noinput && python create_super.py && gunicorn bizbill.wsgi --log-file -
