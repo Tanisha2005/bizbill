@@ -65,6 +65,7 @@ class Product(models.Model):
     ]
     GST_RATES = [
         (5,  '5%  — General Store (basic goods)'),
+        (12, '12% — General Store (mid-range goods)')
         (18, '18% — Stationery / General Store'),
         (24, '24% — General Store (special goods)'),
     ]
