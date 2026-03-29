@@ -63,7 +63,9 @@
                                 <td class="text-end">{{ item.quantity }}</td>
                                 <td class="text-end">₹{{ item.unit_price }}</td>
                                 <td class="text-end">{{ item.product.gst_rate }}%</td>
-                                <td class="text-end fw-bold">₹{{ item.line_total|floatformat:2|intcomma }}</td>
+                                <td class="text-end fw-bold">
+                                    ₹{{ item.line_total|floatformat:2|intcomma }}
+                                </td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -76,17 +78,25 @@
                         <table class="table table-sm table-borderless">
                             <tr>
                                 <td class="text-muted">Subtotal</td>
-                                <td class="text-end">₹{{ invoice.subtotal|floatformat:2|intcomma }}</td>
+                                <td class="text-end">
+                                    ₹{{ invoice.subtotal|floatformat:2|intcomma }}
+                                </td>
                             </tr>
                             {% if invoice.discount_percent %}
                             <tr>
-                                <td class="text-muted">Discount ({{ invoice.discount_percent }}%)</td>
-                                <td class="text-end text-danger">-₹{{ invoice.discount_amount|floatformat:2 }}</td>
+                                <td class="text-muted">
+                                    Discount ({{ invoice.discount_percent }}%)
+                                </td>
+                                <td class="text-end text-danger">
+                                    -₹{{ invoice.discount_amount|floatformat:2 }}
+                                </td>
                             </tr>
                             {% endif %}
                             <tr>
                                 <td class="text-muted">Taxable Amount</td>
-                                <td class="text-end">₹{{ invoice.taxable_amount|floatformat:2|intcomma }}</td>
+                                <td class="text-end">
+                                    ₹{{ invoice.taxable_amount|floatformat:2|intcomma }}
+                                </td>
                             </tr>
                             {% if invoice.supply_type == 'intrastate' %}
                             <tr>
@@ -111,21 +121,29 @@
                             </tr>
                             <tr>
                                 <td class="text-success">Amount Paid</td>
-                                <td class="text-end text-success">₹{{ invoice.amount_paid|floatformat:2 }}</td>
+                                <td class="text-end text-success">
+                                    ₹{{ invoice.amount_paid|floatformat:2 }}
+                                </td>
                             </tr>
                             <tr>
                                 <td class="text-danger fw-bold">Balance Due</td>
-                                <td class="text-end text-danger fw-bold">₹{{ invoice.amount_due|floatformat:2 }}</td>
+                                <td class="text-end text-danger fw-bold">
+                                    ₹{{ invoice.amount_due|floatformat:2 }}
+                                </td>
                             </tr>
                         </table>
                     </div>
                 </div>
 
                 {% if invoice.notes %}
-                <p class="text-muted small"><strong>Notes:</strong> {{ invoice.notes }}</p>
+                <p class="text-muted small">
+                    <strong>Notes:</strong> {{ invoice.notes }}
+                </p>
                 {% endif %}
                 {% if invoice.terms %}
-                <p class="text-muted small"><strong>Terms:</strong> {{ invoice.terms }}</p>
+                <p class="text-muted small">
+                    <strong>Terms:</strong> {{ invoice.terms }}
+                </p>
                 {% endif %}
             </div>
         </div>
@@ -181,9 +199,38 @@
                 </div>
                 <form method="POST" action="{% url 'invoice_pay' invoice.pk %}">
                     {% csrf_token %}
-                    {% load crispy_forms_tags %}
-                    {% crispy payment_form %}
-                    <button type="submit" class="btn btn-success w-100 mt-2">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Amount *</label>
+                        <input type="number" name="amount" class="form-control"
+                               step="0.01" min="0.01"
+                               value="{{ invoice.amount_due }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Payment Date *</label>
+                        <input type="date" name="payment_date"
+                               class="form-control"
+                               value="{% now 'Y-m-d' %}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Method *</label>
+                        <select name="method" class="form-select">
+                            <option value="cash">Cash</option>
+                            <option value="upi">UPI (GPay / PhonePe)</option>
+                            <option value="bank_transfer">NEFT / Bank Transfer</option>
+                            <option value="cheque">Cheque</option>
+                            <option value="card">Card</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Reference</label>
+                        <input type="text" name="reference" class="form-control"
+                               placeholder="UTR / Cheque No. / Transaction ID">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Notes</label>
+                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">
                         <i class="bi bi-check-circle me-1"></i> Record Payment
                     </button>
                 </form>
@@ -191,5 +238,6 @@
         </div>
     </div>
     {% endif %}
+
 </div>
 {% endblock %}
