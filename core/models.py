@@ -16,6 +16,8 @@ class BusinessProfile(models.Model):
     state          = models.CharField(max_length=100)
     pincode        = models.CharField(max_length=6)
     phone          = models.CharField(max_length=15)
+    phone2 = models.CharField(max_length=15, blank=True, verbose_name='Phone 2')
+
     email          = models.EmailField(blank=True)
     logo           = models.ImageField(
                          upload_to='logos/', blank=True, null=True
