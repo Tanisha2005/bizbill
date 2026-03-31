@@ -300,3 +300,72 @@ def api_product_detail(request, pk):
         'unit':     product.unit,
         'stock':    str(product.stock_quantity),
     })
+
+@login_required
+def cash_entry_list(request):
+    from django.db.models import Sum
+    from core.models import CashEntry
+    business = get_business(request)
+    period = request.GET.get('period', 'daily')
+    today = timezone.now().date()
+
+    entries = CashEntry.objects.filter(business=business)
+
+    if period == 'daily':
+        entries = entries.filter(date=today)
+        label = 'Today'
+    elif period == 'weekly':
+        week_start = today - timedelta(days=today.weekday())
+        entries = entries.filter(date__gte=week_start)
+        label = 'This Week'
+    elif period == 'monthly':
+        entries = entries.filter(
+            date__year=today.year,
+            date__month=today.month
+        )
+        label = 'This Month'
+    else:
+        label = 'All Time'
+
+    total = entries.aggregate(s=Sum('amount'))['s'] or 0
+    period_choices = [
+        ('daily',   'Today'),
+        ('weekly',  'This Week'),
+        ('monthly', 'This Month'),
+        ('all',     'All Time'),
+    ]
+
+    return render(request, 'billing/cash_entry_list.html', {
+        'entries':        entries,
+        'total':          total,
+        'period':         period,
+        'label':          label,
+        'period_choices': period_choices,
+    })
+
+
+@login_required
+def cash_entry_create(request):
+    from core.models import CashEntry
+    business = get_business(request)
+    if request.method == 'POST':
+        description    = request.POST.get('description')
+        amount         = request.POST.get('amount')
+        date           = request.POST.get('date')
+        payment_method = request.POST.get('payment_method', 'cash')
+        notes          = request.POST.get('notes', '')
+
+        CashEntry.objects.create(
+            business=business,
+            description=description,
+            amount=amount,
+            date=date,
+            payment_method=payment_method,
+            notes=notes,
+        )
+        messages.success(request, f"Cash entry of ₹{amount} recorded!")
+        return redirect('cash_entry_list')
+
+    return render(request, 'billing/cash_entry_form.html', {
+        'today': timezone.now().date().strftime('%Y-%m-%d')
+    })

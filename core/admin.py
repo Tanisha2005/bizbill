@@ -1,7 +1,9 @@
 # Admin registration makes your models visible in the Django admin panel at /admin/:
 
+
 from django.contrib import admin
 from .models import BusinessProfile, Customer, Product, Category, Expense
+from .models import BusinessProfile, Category, Product, Customer, Expense, CashEntry
 
 @admin.register(BusinessProfile)
 class BusinessProfileAdmin(admin.ModelAdmin):
@@ -33,3 +35,9 @@ class ExpenseAdmin(admin.ModelAdmin):
 class CategoryAdmin(admin.ModelAdmin):
     list_display = ['name']
 
+
+@admin.register(CashEntry)
+class CashEntryAdmin(admin.ModelAdmin):
+    list_display = ['date', 'description', 'amount', 'payment_method', 'business']
+    list_filter  = ['payment_method', 'date']
+    search_fields = ['description']

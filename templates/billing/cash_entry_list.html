@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Cash Register{% endblock %}
+{% block page_title %}Cash Register{% endblock %}
+
+{% block content %}
+
+<!-- Period filter -->
+<div class="d-flex gap-2 mb-4 flex-wrap">
+    {% for p, lbl in period_choices %}
+    <a href="?period={{ p }}"
+       class="btn btn-sm {% if period == p %}btn-primary{% else %}btn-outline-primary{% endif %}">
+        {{ lbl }}
+    </a>
+    {% endfor %}
+</div>
+
+<!-- Total card -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div class="kpi-label">{{ label }} — Total Received</div>
+            <div class="kpi-value text-success">
+                ₹{{ total|floatformat:2|intcomma }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Table -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-cash me-2"></i>Cash Entries</span>
+        <a href="{% url 'cash_entry_create' %}" class="btn btn-accent btn-sm">
+            <i class="bi bi-plus-lg me-1"></i> Add Entry
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-modern mb-0">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Description</th>
+                    <th>Method</th>
+                    <th>Notes</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in entries %}
+                <tr>
+                    <td class="text-muted">{{ entry.date|date:"d M Y" }}</td>
+                    <td class="fw-bold">{{ entry.description }}</td>
+                    <td>
+                        <span class="badge-status {% if entry.payment_method == 'cash' %}status-paid{% else %}status-sent{% endif %}">
+                            {{ entry.get_payment_method_display }}
+                        </span>
+                    </td>
+                    <td class="text-muted small">{{ entry.notes|default:"-" }}</td>
+                    <td class="text-end text-success fw-bold">
+                        ₹{{ entry.amount|floatformat:2|intcomma }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">
+                        No entries yet.
+                        <a href="{% url 'cash_entry_create' %}">Add your first entry</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

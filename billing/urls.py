@@ -64,4 +64,8 @@ urlpatterns = [
     path('expenses/new/', views.expense_create, name='expense_create'),
     # API
     path('api/product/<int:pk>/', views.api_product_detail, name='api_product'),
+    # Small Payments
+    path('cash/', views.cash_entry_list, name='cash_entry_list'),
+    path('cash/new/', views.cash_entry_create, name='cash_entry_create'),
+
 ]

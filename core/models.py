@@ -200,3 +200,34 @@ class Expense(models.Model):
 
     class Meta:
         ordering = ['-date']
+
+ # ------
+class CashEntry(models.Model):
+    PAYMENT_METHODS = [
+        ('cash', 'Cash'),
+        ('upi',  'UPI'),
+    ]
+
+    business       = models.ForeignKey(
+                         BusinessProfile,
+                         on_delete=models.CASCADE,
+                         related_name='cash_entries'
+                     )
+    date           = models.DateField()
+    description    = models.CharField(max_length=200)
+    amount         = models.DecimalField(max_digits=12, decimal_places=2)
+    payment_method = models.CharField(
+                         max_length=10,
+                         choices=PAYMENT_METHODS,
+                         default='cash'
+                     )
+    notes          = models.TextField(blank=True)
+    created_at     = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.date} - {self.description} - ₹{self.amount}"
+
+    class Meta:
+        ordering = ['-date', '-created_at']
+        verbose_name = 'Cash Entry'
+        verbose_name_plural = 'Cash Entries'

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% block title %}Products{% endblock %}
 {% block page_title %}Products & Inventory{% endblock %}
 
@@ -10,12 +11,30 @@
             <i class="bi bi-plus-lg me-1"></i> Add Product
         </a>
     </div>
+
+    <div class="px-3 pt-3 pb-2">
+        <div class="input-group">
+            <span class="input-group-text bg-white border-end-0">
+                <i class="bi bi-search text-muted"></i>
+            </span>
+            <input type="text" id="productSearch"
+                   class="form-control border-start-0"
+                   placeholder="Search by name, SKU or HSN code..."
+                   style="box-shadow:none;">
+            <button class="btn btn-outline-secondary" id="clearSearch">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div id="searchCount" class="small text-muted mt-1"></div>
+    </div>
+
     <div class="table-responsive">
-        <table class="table table-modern mb-0">
+        <table class="table table-modern mb-0" id="productTable">
             <thead>
                 <tr>
                     <th>Name</th>
                     <th>SKU</th>
+                    <th>HSN</th>
                     <th>Category</th>
                     <th class="text-end">Sell Price</th>
                     <th>GST</th>
@@ -23,11 +42,12 @@
                     <th>Actions</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody id="productTableBody">
                 {% for product in products %}
                 <tr>
                     <td><strong>{{ product.name }}</strong></td>
                     <td class="text-muted">{{ product.sku|default:"-" }}</td>
+                    <td class="text-muted">{{ product.hsn_code|default:"-" }}</td>
                     <td>{{ product.category|default:"-" }}</td>
                     <td class="text-end">₹{{ product.selling_price }}</td>
                     <td>{{ product.gst_rate }}%</td>
@@ -43,7 +63,7 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="7" class="text-center text-muted py-4">
+                    <td colspan="8" class="text-center text-muted py-4">
                         No products yet.
                         <a href="{% url 'product_create' %}">Add your first product</a>
                     </td>
@@ -51,6 +71,61 @@
                 {% endfor %}
             </tbody>
         </table>
+
+        <div id="noResults" class="text-center text-muted py-4" style="display:none;">
+            <i class="bi bi-search fs-4 d-block mb-2"></i>
+            No products found matching your search.
+        </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const searchInput = document.getElementById('productSearch');
+const clearBtn    = document.getElementById('clearSearch');
+const tableBody   = document.getElementById('productTableBody');
+const noResults   = document.getElementById('noResults');
+const searchCount = document.getElementById('searchCount');
+const rows        = tableBody.querySelectorAll('tr');
+
+searchInput.addEventListener('input', function() {
+    const query = this.value.toLowerCase().trim();
+    let visibleCount = 0;
+
+    rows.forEach(row => {
+        const name     = row.cells[0]?.textContent.toLowerCase() || '';
+        const sku      = row.cells[1]?.textContent.toLowerCase() || '';
+        const hsn      = row.cells[2]?.textContent.toLowerCase() || '';
+        const category = row.cells[3]?.textContent.toLowerCase() || '';
+
+        if (
+            name.includes(query) ||
+            sku.includes(query)  ||
+            hsn.includes(query)  ||
+            category.includes(query)
+        ) {
+            row.style.display = '';
+            visibleCount++;
+        } else {
+            row.style.display = 'none';
+        }
+    });
+
+    if (query) {
+        searchCount.textContent = `${visibleCount} product(s) found`;
+        noResults.style.display = visibleCount === 0 ? 'block' : 'none';
+    } else {
+        searchCount.textContent = '';
+        noResults.style.display = 'none';
+        rows.forEach(row => row.style.display = '');
+    }
+});
+
+clearBtn.addEventListener('click', function() {
+    searchInput.value = '';
+    searchInput.dispatchEvent(new Event('input'));
+    searchInput.focus();
+});
+</script>
 {% endblock %}
