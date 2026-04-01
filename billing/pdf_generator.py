@@ -666,6 +666,7 @@ from reportlab.platypus import (
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_RIGHT, TA_CENTER, TA_LEFT
 import qrcode
+from urllib.parse import quote
 
 
 def generate_invoice_pdf(invoice):
@@ -934,7 +935,7 @@ def generate_invoice_pdf(invoice):
             amount = str(invoice.amount_due)
             upi_url = (
                 f"upi://pay?pa={upi_id}"
-                f"&pn={biz.name}"
+                f"&pn={quote(biz.name)}"
                 f"&am={amount}"
                 f"&cu=INR"
             )
