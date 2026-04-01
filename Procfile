@@ -1,1 +1,1 @@
-web: python manage.py migrate && python manage.py collectstatic --noinput && python -c "import django; import os; os.environ.setdefault('DJANGO_SETTINGS_MODULE','bizbill.settings'); django.setup(); from django.contrib.auth.models import User; User.objects.filter(username='admin').delete(); User.objects.create_superuser('admin','admin@example.com','admin123')" && gunicorn bizbill.wsgi --log-file -
+web: python manage.py migrate && python manage.py collectstatic --noinput && gunicorn bizbill.wsgi --log-file -
