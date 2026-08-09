@@ -1,128 +1,329 @@
 {% extends "base.html" %}
 {% load humanize %}
+
 {% block title %}Revenue Report{% endblock %}
 {% block page_title %}Revenue Report{% endblock %}
 
 {% block content %}
 
-<!-- Period filter buttons -->
-<div class="d-flex gap-2 mb-4 flex-wrap">
-    {% for p, label in period_choices %}
-    <a href="?period={{ p }}"
-       class="btn btn-sm {% if period == p %}btn-primary{% else %}btn-outline-primary{% endif %}">
-        {{ label }}
-    </a>
-    {% endfor %}
+<div class="row g-4">
+
+```
+<!-- Revenue vs Expenses Chart -->
+<div class="col-xl-8">
+    <div class="card">
+        <div class="card-header">
+            <i class="bi bi-bar-chart-line me-2 text-primary"></i>
+            Revenue vs Expenses
+        </div>
+
+        <div class="card-body">
+            <div style="height: 280px;">
+                <canvas id="revenueChart"></canvas>
+            </div>
+        </div>
+    </div>
 </div>
 
-<div class="row g-3 mb-4">
 
-    <!-- Revenue vs Expenses Chart -->
-    <div class="col-xl-8">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-bar-chart-line me-2 text-primary"></i>
-                Revenue vs Expenses
+<!-- GST Summary + Top Customers -->
+<div class="col-xl-4">
+    <div class="card h-100">
+
+        <div class="card-header">
+            <i class="bi bi-receipt me-2 text-warning"></i>
+            GST Summary
+        </div>
+
+        <div class="card-body">
+
+            <table class="table table-sm table-borderless">
+
+                <tr>
+                    <td class="text-muted">
+                        CGST Collected
+                    </td>
+
+                    <td class="text-end fw-bold">
+                        ₹{{ gst.total_cgst|default:0|floatformat:2|intcomma }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <td class="text-muted">
+                        SGST Collected
+                    </td>
+
+                    <td class="text-end fw-bold">
+                        ₹{{ gst.total_sgst|default:0|floatformat:2|intcomma }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <td class="text-muted">
+                        IGST Collected
+                    </td>
+
+                    <td class="text-end fw-bold">
+                        ₹{{ gst.total_igst|default:0|floatformat:2|intcomma }}
+                    </td>
+                </tr>
+
+                <tr class="border-top">
+                    <td>
+                        <strong>Total Tax</strong>
+                    </td>
+
+                    <td class="text-end fw-bold text-primary">
+                        ₹
+                        {% with cgst=gst.total_cgst|default:0 %}
+                        {% with sgst=gst.total_sgst|default:0 %}
+                        {% with igst=gst.total_igst|default:0 %}
+                            {{ cgst|add:sgst|add:igst|floatformat:2|intcomma }}
+                        {% endwith %}
+                        {% endwith %}
+                        {% endwith %}
+                    </td>
+                </tr>
+
+            </table>
+
+            <hr>
+
+            <div class="small text-muted fw-bold mb-2">
+                Top Customers by Revenue
             </div>
-            <div class="card-body">
-                <canvas id="revenueChart" height="280"></canvas>
+
+            {% for c in top_customers %}
+
+            <div class="d-flex justify-content-between py-1 border-bottom small">
+
+                <span>
+                    {{ c.name }}
+                </span>
+
+                <span class="fw-bold">
+                    ₹{{ c.total_billed|default:0|floatformat:0|intcomma }}
+                </span>
+
             </div>
+
+            {% empty %}
+
+            <p class="text-muted small">
+                No data yet.
+            </p>
+
+            {% endfor %}
+
         </div>
     </div>
+</div>
 
-    <!-- GST Summary -->
-    <div class="col-xl-4">
-        <div class="card h-100">
-            <div class="card-header">
-                <i class="bi bi-receipt me-2 text-warning"></i>
-                GST Summary
-            </div>
-            <div class="card-body">
-                <table class="table table-sm table-borderless">
+
+<!-- Monthly Invoice Totals -->
+<div class="col-12">
+    <div class="card">
+
+        <div class="card-header d-flex justify-content-between align-items-center">
+
+            <span>
+                <i class="bi bi-calendar-month me-2 text-primary"></i>
+                Monthly Invoice Totals
+            </span>
+
+            <span class="small text-muted">
+                Last 12 months
+            </span>
+
+        </div>
+
+
+        <div class="table-responsive">
+
+            <table class="table table-modern mb-0">
+
+                <thead>
                     <tr>
-                        <td class="text-muted">CGST Collected</td>
-                        <td class="text-end fw-bold">
-                            ₹{{ gst.total_cgst|default:0|floatformat:2|intcomma }}
-                        </td>
+                        <th>#</th>
+                        <th>Month</th>
+
+                        <th class="text-center">
+                            Total Invoices
+                        </th>
+
+                        <th class="text-end">
+                            Grand Total
+                        </th>
                     </tr>
+                </thead>
+
+
+                <tbody>
+
+                    {% for m in monthly_totals %}
+
                     <tr>
-                        <td class="text-muted">SGST Collected</td>
-                        <td class="text-end fw-bold">
-                            ₹{{ gst.total_sgst|default:0|floatformat:2|intcomma }}
+
+                        <td class="text-muted">
+                            {{ forloop.counter }}
                         </td>
+
+                        <td>
+                            {% if m.count > 0 %}
+                                <strong>{{ m.month }}</strong>
+                            {% else %}
+                                {{ m.month }}
+                            {% endif %}
+                        </td>
+
+                        <td class="text-center">
+
+                            {% if m.count > 0 %}
+
+                                <span class="badge-status status-paid">
+                                    {{ m.count }}
+                                    invoice{{ m.count|pluralize }}
+                                </span>
+
+                            {% else %}
+
+                                <span class="text-muted">
+                                    —
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td class="text-end">
+
+                            {% if m.count > 0 %}
+
+                                <span class="fw-bold text-primary">
+                                    ₹{{ m.total|floatformat:2|intcomma }}
+                                </span>
+
+                            {% else %}
+
+                                <span class="text-muted">
+                                    ₹0.00
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
                     </tr>
+
+                    {% empty %}
+
                     <tr>
-                        <td class="text-muted">IGST Collected</td>
-                        <td class="text-end fw-bold">
-                            ₹{{ gst.total_igst|default:0|floatformat:2|intcomma }}
+                        <td colspan="4"
+                            class="text-center text-muted py-4">
+                            No invoice data available.
                         </td>
                     </tr>
-                    <tr class="border-top">
-                        <td><strong>Total Tax</strong></td>
-                        <td class="text-end fw-bold text-primary">
-                            ₹{% with total=gst.total_cgst|default:0 %}
-                            {{ total|floatformat:2|intcomma }}
-                            {% endwith %}
+
+                    {% endfor %}
+
+                </tbody>
+
+
+                <tfoot>
+
+                    <tr class="border-top bg-light">
+
+                        <td colspan="2" class="fw-bold">
+                            Total (12 months)
                         </td>
+
+                        <td class="text-center fw-bold">
+                            {{ total_12_count }}
+                            invoice{{ total_12_count|pluralize }}
+                        </td>
+
+                        <td class="text-end fw-bold text-primary fs-5">
+                            ₹{{ total_12_months|floatformat:2|intcomma }}
+                        </td>
+
                     </tr>
-                </table>
-                <hr>
-                <div class="small text-muted fw-bold mb-2">
-                    Top Customers by Revenue
-                </div>
-                {% for c in top_customers %}
-                <div class="d-flex justify-content-between py-1 border-bottom small">
-                    <span>{{ c.name }}</span>
-                    <span class="fw-bold">
-                        ₹{{ c.total_billed|default:0|floatformat:0|intcomma }}
-                    </span>
-                </div>
-                {% empty %}
-                <p class="text-muted small">No data yet.</p>
-                {% endfor %}
-            </div>
+
+                </tfoot>
+
+            </table>
+
         </div>
     </div>
+</div>
+```
+
 </div>
 
 {% endblock %}
 
 {% block extra_js %}
-<script>
-const chartData = {{ chart_data_json|safe }};
 
-new Chart(document.getElementById('revenueChart'), {
-    type: 'bar',
-    data: {
-        labels: chartData.map(d => d.label),
-        datasets: [
-            {
-                label: 'Revenue',
-                data: chartData.map(d => d.revenue),
-                backgroundColor: 'rgba(26,35,126,0.8)',
-                borderRadius: 5,
-            },
-            {
-                label: 'Expenses',
-                data: chartData.map(d => d.expense),
-                backgroundColor: 'rgba(255,111,0,0.7)',
-                borderRadius: 5,
-            },
-        ]
-    },
-    options: {
-        responsive: true,
-        plugins: { legend: { position: 'top' } },
-        scales: {
-            y: {
-                ticks: {
-                    callback: v => '₹' + v.toLocaleString('en-IN')
-                },
-                grid: { color: '#f0f2f8' }
-            },
-            x: { grid: { display: false } }
-        }
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const canvas = document.getElementById("revenueChart");
+
+    if (!canvas) {
+        return;
     }
+
+    const chartData = {{ chart_data_json|safe }};
+
+    const labels = chartData.map(item => item.label);
+    const revenue = chartData.map(item => item.revenue);
+    const expenses = chartData.map(item => item.expense);
+
+    new Chart(canvas, {
+        type: "bar",
+
+        data: {
+            labels: labels,
+
+            datasets: [
+                {
+                    label: "Revenue",
+                    data: revenue,
+                    borderRadius: 6
+                },
+                {
+                    label: "Expenses",
+                    data: expenses,
+                    borderRadius: 6
+                }
+            ]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    position: "top"
+                }
+            },
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+
+                    ticks: {
+                        callback: function(value) {
+                            return "₹" + value.toLocaleString("en-IN");
+                        }
+                    }
+                }
+            }
+        }
+    });
+
 });
 </script>
+
 {% endblock %}

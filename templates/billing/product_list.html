@@ -1,37 +1,69 @@
 {% extends "base.html" %}
 {% load humanize %}
+
 {% block title %}Products{% endblock %}
 {% block page_title %}Products & Inventory{% endblock %}
 
 {% block content %}
+
 <div class="card">
+
+    <!-- Header -->
     <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-box-seam me-2"></i>All Products</span>
+
+        <span>
+            <i class="bi bi-box-seam me-2"></i>
+            All Products
+        </span>
+
         <a href="{% url 'product_create' %}" class="btn btn-accent btn-sm">
-            <i class="bi bi-plus-lg me-1"></i> Add Product
+            <i class="bi bi-plus-lg me-1"></i>
+            Add Product
         </a>
+
     </div>
 
+
+    <!-- Search -->
     <div class="px-3 pt-3 pb-2">
+
         <div class="input-group">
+
             <span class="input-group-text bg-white border-end-0">
                 <i class="bi bi-search text-muted"></i>
             </span>
-            <input type="text" id="productSearch"
-                   class="form-control border-start-0"
-                   placeholder="Search by name, SKU or HSN code..."
-                   style="box-shadow:none;">
-            <button class="btn btn-outline-secondary" id="clearSearch">
+
+            <input
+                type="text"
+                id="productSearch"
+                class="form-control border-start-0"
+                placeholder="Search by name, SKU or HSN code..."
+                style="box-shadow:none;"
+            >
+
+            <button
+                type="button"
+                class="btn btn-outline-secondary"
+                id="clearSearch"
+            >
                 <i class="bi bi-x-lg"></i>
             </button>
+
         </div>
+
         <div id="searchCount" class="small text-muted mt-1"></div>
+
     </div>
 
+
+    <!-- Product Table -->
     <div class="table-responsive">
+
         <table class="table table-modern mb-0" id="productTable">
+
             <thead>
                 <tr>
+                    <th>#</th>
                     <th>Name</th>
                     <th>SKU</th>
                     <th>HSN</th>
@@ -42,90 +74,247 @@
                     <th>Actions</th>
                 </tr>
             </thead>
+
+
             <tbody id="productTableBody">
+
                 {% for product in products %}
+
                 <tr>
-                    <td><strong>{{ product.name }}</strong></td>
-                    <td class="text-muted">{{ product.sku|default:"-" }}</td>
-                    <td class="text-muted">{{ product.hsn_code|default:"-" }}</td>
-                    <td>{{ product.category|default:"-" }}</td>
-                    <td class="text-end">₹{{ product.selling_price }}</td>
-                    <td>{{ product.gst_rate }}%</td>
+
+                    <!-- Serial Number -->
+                    <td class="text-muted">
+                        {{ forloop.counter }}
+                    </td>
+
+
+                    <!-- Name -->
+                    <td>
+                        <strong>{{ product.name }}</strong>
+                    </td>
+
+
+                    <!-- SKU -->
+                    <td class="text-muted">
+                        {{ product.sku|default:"-" }}
+                    </td>
+
+
+                    <!-- HSN -->
+                    <td class="text-muted">
+                        {{ product.hsn_code|default:"-" }}
+                    </td>
+
+
+                    <!-- Category -->
+                    <td>
+                        {{ product.category|default:"-" }}
+                    </td>
+
+
+                    <!-- Selling Price -->
+                    <td class="text-end">
+                        ₹{{ product.selling_price }}
+                    </td>
+
+
+                    <!-- GST -->
+                    <td>
+                        {{ product.gst_rate }}%
+                    </td>
+
+
+                    <!-- Stock -->
                     <td class="text-end {% if product.is_low_stock %}text-danger fw-bold{% endif %}">
                         {{ product.stock_quantity }} {{ product.unit }}
                     </td>
+
+
+                    <!-- Actions -->
                     <td>
-                        <a href="{% url 'product_edit' product.pk %}"
-                           class="btn btn-sm btn-outline-primary py-0 px-2">
-                            <i class="bi bi-pencil"></i> Edit
+
+                        <a
+                            href="{% url 'product_edit' product.pk %}"
+                            class="btn btn-sm btn-outline-primary py-0 px-2"
+                        >
+                            <i class="bi bi-pencil"></i>
+                            Edit
                         </a>
+
                     </td>
+
                 </tr>
+
+
                 {% empty %}
+
                 <tr>
-                    <td colspan="8" class="text-center text-muted py-4">
+
+                    <td
+                        colspan="9"
+                        class="text-center text-muted py-4"
+                    >
+
                         No products yet.
-                        <a href="{% url 'product_create' %}">Add your first product</a>
+
+                        <a href="{% url 'product_create' %}">
+                            Add your first product
+                        </a>
+
                     </td>
+
                 </tr>
+
                 {% endfor %}
+
             </tbody>
+
         </table>
 
-        <div id="noResults" class="text-center text-muted py-4" style="display:none;">
+
+        <!-- No Search Results -->
+        <div
+            id="noResults"
+            class="text-center text-muted py-4"
+            style="display:none;"
+        >
+
             <i class="bi bi-search fs-4 d-block mb-2"></i>
+
             No products found matching your search.
+
         </div>
+
     </div>
+
 </div>
+
 {% endblock %}
 
+
 {% block extra_js %}
+
 <script>
+
 const searchInput = document.getElementById('productSearch');
-const clearBtn    = document.getElementById('clearSearch');
-const tableBody   = document.getElementById('productTableBody');
-const noResults   = document.getElementById('noResults');
+const clearBtn = document.getElementById('clearSearch');
+const tableBody = document.getElementById('productTableBody');
+const noResults = document.getElementById('noResults');
 const searchCount = document.getElementById('searchCount');
-const rows        = tableBody.querySelectorAll('tr');
 
-searchInput.addEventListener('input', function() {
-    const query = this.value.toLowerCase().trim();
-    let visibleCount = 0;
+const rows = tableBody
+    ? tableBody.querySelectorAll('tr')
+    : [];
 
-    rows.forEach(row => {
-        const name     = row.cells[0]?.textContent.toLowerCase() || '';
-        const sku      = row.cells[1]?.textContent.toLowerCase() || '';
-        const hsn      = row.cells[2]?.textContent.toLowerCase() || '';
-        const category = row.cells[3]?.textContent.toLowerCase() || '';
 
-        if (
-            name.includes(query) ||
-            sku.includes(query)  ||
-            hsn.includes(query)  ||
-            category.includes(query)
-        ) {
-            row.style.display = '';
-            visibleCount++;
+if (searchInput) {
+
+    searchInput.addEventListener('input', function () {
+
+        const query = this.value
+            .toLowerCase()
+            .trim();
+
+        let visibleCount = 0;
+
+
+        rows.forEach(row => {
+
+            /*
+             * Column indexes:
+             *
+             * 0 = #
+             * 1 = Name
+             * 2 = SKU
+             * 3 = HSN
+             * 4 = Category
+             * 5 = Sell Price
+             * 6 = GST
+             * 7 = Stock
+             * 8 = Actions
+             */
+
+            const name =
+                row.cells[1]?.textContent
+                    .toLowerCase() || '';
+
+            const sku =
+                row.cells[2]?.textContent
+                    .toLowerCase() || '';
+
+            const hsn =
+                row.cells[3]?.textContent
+                    .toLowerCase() || '';
+
+            const category =
+                row.cells[4]?.textContent
+                    .toLowerCase() || '';
+
+
+            const matches =
+                name.includes(query) ||
+                sku.includes(query) ||
+                hsn.includes(query) ||
+                category.includes(query);
+
+
+            if (matches) {
+
+                row.style.display = '';
+                visibleCount++;
+
+            } else {
+
+                row.style.display = 'none';
+
+            }
+
+        });
+
+
+        if (query) {
+
+            searchCount.textContent =
+                `${visibleCount} product(s) found`;
+
+            noResults.style.display =
+                visibleCount === 0
+                    ? 'block'
+                    : 'none';
+
         } else {
-            row.style.display = 'none';
+
+            searchCount.textContent = '';
+
+            noResults.style.display = 'none';
+
+            rows.forEach(row => {
+                row.style.display = '';
+            });
+
         }
+
     });
 
-    if (query) {
-        searchCount.textContent = `${visibleCount} product(s) found`;
-        noResults.style.display = visibleCount === 0 ? 'block' : 'none';
-    } else {
-        searchCount.textContent = '';
-        noResults.style.display = 'none';
-        rows.forEach(row => row.style.display = '');
-    }
-});
+}
 
-clearBtn.addEventListener('click', function() {
-    searchInput.value = '';
-    searchInput.dispatchEvent(new Event('input'));
-    searchInput.focus();
-});
+
+if (clearBtn) {
+
+    clearBtn.addEventListener('click', function () {
+
+        searchInput.value = '';
+
+        searchInput.dispatchEvent(
+            new Event('input')
+        );
+
+        searchInput.focus();
+
+    });
+
+}
+
 </script>
+
 {% endblock %}
