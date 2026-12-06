@@ -50,7 +50,7 @@ def amount_in_words(amount):
     try:
         amount = float(amount)
         rupees = int(amount)
-        paise  = round((amount - rupees) * 100)
+        paise = round((amount - rupees) * 100)
 
         result = 'Amount: '
         if rupees > 0:
@@ -65,25 +65,45 @@ def amount_in_words(amount):
         return ''
 
 
+# ── GST State Code ────────────────────────────────────────────
+def get_state_code(state, gstin=None):
+    """
+    Return the GST state code.
+    Prefer the first two digits of GSTIN when valid.
+    Fall back to Uttar Pradesh code 09.
+    """
+    state_name = (state or '').strip()
+
+    if gstin:
+        gstin_prefix = str(gstin).strip()[:2]
+        if len(gstin_prefix) == 2 and gstin_prefix.isdigit():
+            return gstin_prefix
+
+    if state_name.lower() in ('uttar pradesh', 'up'):
+        return '09'
+
+    return ''
+
+
 def generate_invoice_pdf(invoice):
     buffer = BytesIO()
     doc = SimpleDocTemplate(
         buffer,
         pagesize=A4,
-        topMargin=15*mm,
-        bottomMargin=20*mm,
-        leftMargin=15*mm,
-        rightMargin=15*mm,
+        topMargin=15 * mm,
+        bottomMargin=20 * mm,
+        leftMargin=15 * mm,
+        rightMargin=15 * mm,
     )
 
     styles = getSampleStyleSheet()
     story = []
 
-    NAVY  = colors.HexColor('#1a237e')
+    NAVY = colors.HexColor('#1a237e')
     WHITE = colors.white
     LIGHT = colors.HexColor('#f0f2f8')
-    GRAY  = colors.HexColor('#757575')
-    RED   = colors.HexColor('#c62828')
+    GRAY = colors.HexColor('#757575')
+    RED = colors.HexColor('#c62828')
 
     normal_style = ParagraphStyle(
         'normal_custom',
@@ -92,6 +112,7 @@ def generate_invoice_pdf(invoice):
         spaceAfter=2,
         leading=14
     )
+
     right_style = ParagraphStyle(
         'right',
         fontSize=9,
@@ -100,41 +121,58 @@ def generate_invoice_pdf(invoice):
         leading=14
     )
 
-    biz  = invoice.business
+    biz = invoice.business
     cust = invoice.customer
 
     # ── Blessing image at top center ──────────────────────────────
     try:
-        blessing_img = RLImage('blessing.png', width=60*mm, height=15*mm)
+        blessing_img = RLImage(
+            'blessing.png',
+            width=60 * mm,
+            height=15 * mm
+        )
+
         blessing_table = Table(
             [['', blessing_img, '']],
-            colWidths=[60*mm, 60*mm, 60*mm]
+            colWidths=[60 * mm, 60 * mm, 60 * mm]
         )
+
         blessing_table.setStyle(TableStyle([
             ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-            ('ALIGN',  (1, 0), (1, 0),  'CENTER'),
+            ('ALIGN', (1, 0), (1, 0), 'CENTER'),
         ]))
+
         story.append(blessing_table)
-        story.append(Spacer(1, 2*mm))
+        story.append(Spacer(1, 2 * mm))
+
     except Exception as e:
         print('Blessing image error:', e)
 
     # ── Header: Logo + Business name LEFT, TAX INVOICE RIGHT ──────
     try:
-        logo_img = RLImage('logo.png', width=30*mm, height=30*mm)
+        logo_img = RLImage(
+            'logo.png',
+            width=30 * mm,
+            height=30 * mm
+        )
+
         biz_name_para = Paragraph(
             f'<font size="16" color="#1a237e"><b>{biz.name}</b></font>',
             normal_style
         )
+
         logo_cell = Table(
             [[logo_img, biz_name_para]],
-            colWidths=[33*mm, 77*mm]
+            colWidths=[33 * mm, 77 * mm]
         )
+
         logo_cell.setStyle(TableStyle([
             ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
         ]))
+
     except Exception as e:
         print('Logo image error:', e)
+
         logo_cell = Paragraph(
             f'<font size="16" color="#1a237e"><b>{biz.name}</b></font>',
             normal_style
@@ -152,13 +190,23 @@ def generate_invoice_pdf(invoice):
             )
         ),
     ]]
-    header_table = Table(header_data, colWidths=[110*mm, 70*mm])
+
+    header_table = Table(
+        header_data,
+        colWidths=[110 * mm, 70 * mm]
+    )
+
     header_table.setStyle(TableStyle([
         ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
     ]))
+
     story.append(header_table)
+
     story.append(HRFlowable(
-        width='100%', thickness=2, color=NAVY, spaceAfter=4
+        width='100%',
+        thickness=2,
+        color=NAVY,
+        spaceAfter=4
     ))
 
     # ── Business info + Invoice info ──────────────────────────────
@@ -168,12 +216,30 @@ def generate_invoice_pdf(invoice):
         f"<b>Phone:</b> {biz.phone}"
         + (f" / {biz.phone2}" if biz.phone2 else "")
     )
+
     if biz.email:
         biz_text += f"<br/><b>Email:</b> {biz.email}"
+
     if biz.fssai:
         biz_text += f"<br/><b>FSSAI:</b> {biz.fssai}"
+
+    # State name with GST state code
     if biz.state:
-        biz_text += f"<br/><b>State Code:</b> {biz.state}"
+        state_name = biz.state.strip()
+        state_code = get_state_code(
+            state_name,
+            biz.gstin
+        )
+
+        if state_code:
+            biz_text += (
+                f"<br/><b>State:</b> "
+                f"{state_name} ({state_code})"
+            )
+        else:
+            biz_text += (
+                f"<br/><b>State:</b> {state_name}"
+            )
 
     inv_text = (
         f"<b>Invoice No:</b> {invoice.invoice_number}<br/>"
@@ -187,41 +253,54 @@ def generate_invoice_pdf(invoice):
         Paragraph(biz_text, normal_style),
         Paragraph(inv_text, right_style),
     ]]
-    info_table = Table(info_data, colWidths=[95*mm, 85*mm])
+
+    info_table = Table(
+        info_data,
+        colWidths=[95 * mm, 85 * mm]
+    )
+
     info_table.setStyle(TableStyle([
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
     ]))
+
     story.append(info_table)
-    story.append(Spacer(1, 4*mm))
+    story.append(Spacer(1, 4 * mm))
 
     # ── Bill To ───────────────────────────────────────────────────
     bill_text = f"<b>Bill To:</b><br/><b>{cust.name}</b><br/>"
+
     if cust.address:
         bill_text += f"{cust.address}<br/>"
+
     if cust.city:
         bill_text += f"{cust.city}<br/>"
+
     if cust.gstin:
         bill_text += f"<b>GSTIN:</b> {cust.gstin}<br/>"
+
     if cust.phone:
         bill_text += f"<b>Phone:</b> {cust.phone}"
 
     bill_table = Table(
         [[Paragraph(bill_text, normal_style)]],
-        colWidths=[180*mm]
+        colWidths=[180 * mm]
     )
+
     bill_table.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, -1), LIGHT),
-        ('BOX',        (0, 0), (-1, -1), 0.5, NAVY),
-        ('PADDING',    (0, 0), (-1, -1), 8),
+        ('BOX', (0, 0), (-1, -1), 0.5, NAVY),
+        ('PADDING', (0, 0), (-1, -1), 8),
     ]))
+
     story.append(bill_table)
-    story.append(Spacer(1, 4*mm))
+    story.append(Spacer(1, 4 * mm))
 
     # ── Line Items Table ──────────────────────────────────────────
     items_header = [
         '#', 'Item / Description', 'HSN',
         'Qty', 'Unit', 'Rate (Rs.)', 'GST%', 'Amount (Rs.)'
     ]
+
     items_data = [items_header]
 
     for i, item in enumerate(invoice.items.all(), 1):
@@ -236,29 +315,41 @@ def generate_invoice_pdf(invoice):
             f"{item.line_total:,.2f}",
         ])
 
-    col_widths = [8*mm, 52*mm, 15*mm, 15*mm, 13*mm, 25*mm, 15*mm, 27*mm]
-    items_table = Table(items_data, colWidths=col_widths, repeatRows=1)
+    col_widths = [
+        8 * mm, 52 * mm, 15 * mm, 15 * mm,
+        13 * mm, 25 * mm, 15 * mm, 27 * mm
+    ]
+
+    items_table = Table(
+        items_data,
+        colWidths=col_widths,
+        repeatRows=1
+    )
+
     items_table.setStyle(TableStyle([
-        ('BACKGROUND',     (0, 0), (-1, 0),  NAVY),
-        ('TEXTCOLOR',      (0, 0), (-1, 0),  WHITE),
-        ('FONTNAME',       (0, 0), (-1, 0),  'Helvetica-Bold'),
-        ('FONTSIZE',       (0, 0), (-1, 0),  8),
-        ('FONTSIZE',       (0, 1), (-1, -1), 8),
+        ('BACKGROUND', (0, 0), (-1, 0), NAVY),
+        ('TEXTCOLOR', (0, 0), (-1, 0), WHITE),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 8),
+        ('FONTSIZE', (0, 1), (-1, -1), 8),
         ('ROWBACKGROUNDS', (0, 1), (-1, -1), [WHITE, LIGHT]),
-        ('ALIGN',          (3, 0), (-1, -1), 'RIGHT'),
-        ('ALIGN',          (0, 0), (0,  -1), 'CENTER'),
-        ('GRID',           (0, 0), (-1, -1), 0.3, GRAY),
-        ('PADDING',        (0, 0), (-1, -1), 4),
-        ('VALIGN',         (0, 0), (-1, -1), 'MIDDLE'),
+        ('ALIGN', (3, 0), (-1, -1), 'RIGHT'),
+        ('ALIGN', (0, 0), (0, -1), 'CENTER'),
+        ('GRID', (0, 0), (-1, -1), 0.3, GRAY),
+        ('PADDING', (0, 0), (-1, -1), 4),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
     ]))
+
     story.append(items_table)
-    story.append(Spacer(1, 4*mm))
+    story.append(Spacer(1, 4 * mm))
 
     # ── Totals ────────────────────────────────────────────────────
     def money(val):
         return f"Rs. {val:,.2f}"
 
-    totals_rows = [['Subtotal', money(invoice.subtotal)]]
+    totals_rows = [
+        ['Subtotal', money(invoice.subtotal)]
+    ]
 
     if invoice.discount_percent > 0:
         totals_rows.append([
@@ -266,42 +357,81 @@ def generate_invoice_pdf(invoice):
             f'- {money(invoice.discount_amount)}'
         ])
 
-    totals_rows.append(['Taxable Amount', money(invoice.taxable_amount)])
+    totals_rows.append([
+        'Taxable Amount',
+        money(invoice.taxable_amount)
+    ])
 
     if invoice.supply_type == 'intrastate':
-        totals_rows.append(['CGST', money(invoice.cgst_amount)])
-        totals_rows.append(['SGST', money(invoice.sgst_amount)])
+        totals_rows.append([
+            'CGST',
+            money(invoice.cgst_amount)
+        ])
+
+        totals_rows.append([
+            'SGST',
+            money(invoice.sgst_amount)
+        ])
+
     else:
-        totals_rows.append(['IGST', money(invoice.igst_amount)])
+        totals_rows.append([
+            'IGST',
+            money(invoice.igst_amount)
+        ])
 
     if invoice.round_off != 0:
-        totals_rows.append(['Round Off', money(invoice.round_off)])
+        totals_rows.append([
+            'Round Off',
+            money(invoice.round_off)
+        ])
 
     grand_row = len(totals_rows)
-    totals_rows.append(['GRAND TOTAL', money(invoice.grand_total)])
-    totals_rows.append(['Amount Paid', money(invoice.amount_paid)])
-    totals_rows.append(['Balance Due', money(invoice.amount_due)])
 
-    totals_table = Table(totals_rows, colWidths=[65*mm, 45*mm])
+    totals_rows.append([
+        'GRAND TOTAL',
+        money(invoice.grand_total)
+    ])
+
+    totals_rows.append([
+        'Amount Paid',
+        money(invoice.amount_paid)
+    ])
+
+    totals_rows.append([
+        'Balance Due',
+        money(invoice.amount_due)
+    ])
+
+    totals_table = Table(
+        totals_rows,
+        colWidths=[65 * mm, 45 * mm]
+    )
+
     totals_table.setStyle(TableStyle([
-        ('ALIGN',      (0, 0), (-1, -1), 'RIGHT'),
-        ('FONTSIZE',   (0, 0), (-1, -1), 8),
-        ('PADDING',    (0, 0), (-1, -1), 3),
-        ('LINEABOVE',  (0, grand_row), (-1, grand_row), 1, NAVY),
-        ('FONTNAME',   (0, grand_row), (-1, grand_row), 'Helvetica-Bold'),
-        ('FONTSIZE',   (0, grand_row), (-1, grand_row), 10),
+        ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
+        ('FONTSIZE', (0, 0), (-1, -1), 8),
+        ('PADDING', (0, 0), (-1, -1), 3),
+        ('LINEABOVE', (0, grand_row), (-1, grand_row), 1, NAVY),
+        ('FONTNAME', (0, grand_row), (-1, grand_row), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, grand_row), (-1, grand_row), 10),
         ('BACKGROUND', (0, grand_row), (-1, grand_row), LIGHT),
-        ('TEXTCOLOR',  (0, grand_row), (-1, grand_row), NAVY),
-        ('TEXTCOLOR',  (0, -1), (-1, -1), RED),
-        ('FONTNAME',   (0, -1), (-1, -1), 'Helvetica-Bold'),
+        ('TEXTCOLOR', (0, grand_row), (-1, grand_row), NAVY),
+        ('TEXTCOLOR', (0, -1), (-1, -1), RED),
+        ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
     ]))
 
-    wrapper = Table([['', totals_table]], colWidths=[70*mm, 110*mm])
+    wrapper = Table(
+        [['', totals_table]],
+        colWidths=[70 * mm, 110 * mm]
+    )
+
     story.append(wrapper)
 
     # ── Amount in words ───────────────────────────────────────────
-    story.append(Spacer(1, 3*mm))
+    story.append(Spacer(1, 3 * mm))
+
     words_text = amount_in_words(invoice.grand_total)
+
     story.append(Table(
         [[Paragraph(
             f'<b></b> {words_text}',
@@ -312,12 +442,14 @@ def generate_invoice_pdf(invoice):
                 textColor=NAVY,
             )
         )]],
-        colWidths=[180*mm]
+        colWidths=[180 * mm]
     ))
-    story.append(Spacer(1, 4*mm))
+
+    story.append(Spacer(1, 4 * mm))
 
     # ── Bank Details + QR Code + Signature ───────────────────────
     bank_text = ''
+
     if biz.bank_name:
         bank_text = (
             f"<b>Bank Details:</b><br/>"
@@ -325,6 +457,7 @@ def generate_invoice_pdf(invoice):
             f"A/C No: {biz.account_number}<br/>"
             f"IFSC: {biz.ifsc}"
         )
+
     if biz.upi_numbers:
         bank_text += (
             f"<br/><br/>"
@@ -341,21 +474,31 @@ def generate_invoice_pdf(invoice):
 
     # ── Generate QR code ──────────────────────────────────────────
     qr_image = None
+
     if biz.upi_numbers:
         try:
             upi_id = biz.upi_numbers.split(',')[0].strip()
             amount = str(invoice.amount_due)
+
             upi_url = (
                 f"upi://pay?pa={upi_id}"
                 f"&pn={quote(biz.name)}"
                 f"&am={amount}"
                 f"&cu=INR"
             )
+
             qr = qrcode.make(upi_url)
+
             qr_buffer = BytesIO()
             qr.save(qr_buffer, format='PNG')
             qr_buffer.seek(0)
-            qr_image = RLImage(qr_buffer, width=35*mm, height=35*mm)
+
+            qr_image = RLImage(
+                qr_buffer,
+                width=35 * mm,
+                height=35 * mm
+            )
+
         except Exception as e:
             print('QR code error:', e)
 
@@ -369,58 +512,76 @@ def generate_invoice_pdf(invoice):
                 fontName='Helvetica-Bold'
             )
         )
+
         qr_cell = Table(
             [[qr_image], [qr_label]],
-            colWidths=[40*mm]
+            colWidths=[40 * mm]
         )
+
         qr_cell.setStyle(TableStyle([
-            ('ALIGN',  (0, 0), (-1, -1), 'CENTER'),
+            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
             ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
         ]))
+
         footer_data = [[
             Paragraph(bank_text, normal_style),
             qr_cell,
             Paragraph(sign_text, right_style),
         ]]
+
         footer_table = Table(
             footer_data,
-            colWidths=[80*mm, 45*mm, 55*mm]
+            colWidths=[80 * mm, 45 * mm, 55 * mm]
         )
+
     else:
         footer_data = [[
             Paragraph(bank_text, normal_style),
             Paragraph(sign_text, right_style),
         ]]
+
         footer_table = Table(
             footer_data,
-            colWidths=[95*mm, 85*mm]
+            colWidths=[95 * mm, 85 * mm]
         )
 
     footer_table.setStyle(TableStyle([
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
     ]))
+
     story.append(footer_table)
+
     story.append(HRFlowable(
-        width='100%', thickness=0.5, color=GRAY, spaceBefore=4
+        width='100%',
+        thickness=0.5,
+        color=GRAY,
+        spaceBefore=4
     ))
 
     # ── Notes & Terms ─────────────────────────────────────────────
     if invoice.notes:
-        story.append(Spacer(1, 2*mm))
+        story.append(Spacer(1, 2 * mm))
+
         story.append(Paragraph(
-            f'<b>Notes:</b> {invoice.notes}', normal_style
+            f'<b>Notes:</b> {invoice.notes}',
+            normal_style
         ))
+
     if invoice.terms:
-        story.append(Spacer(1, 2*mm))
+        story.append(Spacer(1, 2 * mm))
+
         story.append(Paragraph(
             f'<b>Terms & Conditions:</b> {invoice.terms}',
             ParagraphStyle(
-                'terms', fontSize=8,
-                textColor=GRAY, fontName='Helvetica'
+                'terms',
+                fontSize=8,
+                textColor=GRAY,
+                fontName='Helvetica'
             )
         ))
 
     # ── Build ─────────────────────────────────────────────────────
     doc.build(story)
     buffer.seek(0)
+
     return buffer

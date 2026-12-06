@@ -1,12 +1,14 @@
+
 {% extends "base.html" %}
 {% load humanize %}
+
 {% block title %}Cash Register{% endblock %}
 {% block page_title %}Cash Register{% endblock %}
 
 {% block content %}
 
-<!-- Period filter -->
-<div class="d-flex gap-2 mb-4 flex-wrap">
+<!-- Quick period filters -->
+<div class="d-flex gap-2 mb-3 flex-wrap">
     {% for p, lbl in period_choices %}
     <a href="?period={{ p }}"
        class="btn btn-sm {% if period == p %}btn-primary{% else %}btn-outline-primary{% endif %}">
@@ -15,7 +17,46 @@
     {% endfor %}
 </div>
 
-<!-- Total card -->
+<!-- Month and year filter -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <input type="hidden" name="period" value="custom">
+
+            <div class="col-md-4">
+                <label for="month" class="form-label">Month</label>
+                <select name="month" id="month" class="form-select">
+                    {% for month_num, month_name in month_choices %}
+                    <option value="{{ month_num }}"
+                        {% if selected_month == month_num %}selected{% endif %}>
+                        {{ month_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label for="year" class="form-label">Year</label>
+                <select name="year" id="year" class="form-select">
+                    {% for year in year_choices %}
+                    <option value="{{ year }}"
+                        {% if selected_year == year %}selected{% endif %}>
+                        {{ year }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary w-100">
+                    View Month
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Total received -->
 <div class="row g-3 mb-4">
     <div class="col-md-4">
         <div class="kpi-card">
@@ -27,14 +68,18 @@
     </div>
 </div>
 
-<!-- Table -->
+<!-- Cash entries table -->
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-cash me-2"></i>Cash Entries</span>
+        <span>
+            <i class="bi bi-cash me-2"></i>Cash Entries
+        </span>
+
         <a href="{% url 'cash_entry_create' %}" class="btn btn-accent btn-sm">
             <i class="bi bi-plus-lg me-1"></i> Add Entry
         </a>
     </div>
+
     <div class="table-responsive">
         <table class="table table-modern mb-0">
             <thead>
@@ -46,26 +91,37 @@
                     <th class="text-end">Amount</th>
                 </tr>
             </thead>
+
             <tbody>
                 {% for entry in entries %}
                 <tr>
-                    <td class="text-muted">{{ entry.date|date:"d M Y" }}</td>
-                    <td class="fw-bold">{{ entry.description }}</td>
+                    <td class="text-muted">
+                        {{ entry.date|date:"d M Y" }}
+                    </td>
+
+                    <td class="fw-bold">
+                        {{ entry.description }}
+                    </td>
+
                     <td>
                         <span class="badge-status {% if entry.payment_method == 'cash' %}status-paid{% else %}status-sent{% endif %}">
                             {{ entry.get_payment_method_display }}
                         </span>
                     </td>
-                    <td class="text-muted small">{{ entry.notes|default:"-" }}</td>
+
+                    <td class="text-muted small">
+                        {{ entry.notes|default:"-" }}
+                    </td>
+
                     <td class="text-end text-success fw-bold">
                         ₹{{ entry.amount|floatformat:2|intcomma }}
                     </td>
                 </tr>
+
                 {% empty %}
                 <tr>
                     <td colspan="5" class="text-center text-muted py-4">
-                        No entries yet.
-                        <a href="{% url 'cash_entry_create' %}">Add your first entry</a>
+                        No cash entries found for this period.
                     </td>
                 </tr>
                 {% endfor %}

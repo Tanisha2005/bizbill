@@ -1,16 +1,74 @@
+
 {% extends "base.html" %}
 {% load humanize %}
+
 {% block title %}Invoices{% endblock %}
 {% block page_title %}Invoices{% endblock %}
 
 {% block content %}
+
+<!-- Quick period filters -->
+<div class="d-flex gap-2 mb-3 flex-wrap">
+    {% for p, lbl in period_choices %}
+    <a href="?period={{ p }}"
+       class="btn btn-sm {% if period == p %}btn-primary{% else %}btn-outline-primary{% endif %}">
+        {{ lbl }}
+    </a>
+    {% endfor %}
+</div>
+
+<!-- Month and year filter -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <input type="hidden" name="period" value="custom">
+
+            <div class="col-md-4">
+                <label for="month" class="form-label">Month</label>
+                <select name="month" id="month" class="form-select">
+                    {% for month_num, month_name in month_choices %}
+                    <option value="{{ month_num }}"
+                        {% if selected_month == month_num %}selected{% endif %}>
+                        {{ month_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label for="year" class="form-label">Year</label>
+                <select name="year" id="year" class="form-select">
+                    {% for year in year_choices %}
+                    <option value="{{ year }}"
+                        {% if selected_year == year %}selected{% endif %}>
+                        {{ year }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary w-100">
+                    View Month
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Invoice list -->
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-file-earmark-text me-2"></i>All Invoices</span>
+        <span>
+            <i class="bi bi-file-earmark-text me-2"></i>
+            {{ label }} — Invoices
+        </span>
+
         <a href="{% url 'invoice_create' %}" class="btn btn-accent btn-sm">
             <i class="bi bi-plus-lg me-1"></i> New Invoice
         </a>
     </div>
+
     <div class="table-responsive">
         <table class="table table-modern mb-0">
             <thead>
@@ -23,41 +81,51 @@
                     <th>Actions</th>
                 </tr>
             </thead>
+
             <tbody>
                 {% for invoice in invoices %}
                 <tr style="cursor:pointer;"
                     onclick="window.location='{% url 'invoice_detail' invoice.pk %}'">
+
                     <td>
                         <a href="{% url 'invoice_detail' invoice.pk %}"
                            class="text-primary text-decoration-none fw-bold">
                             {{ invoice.invoice_number }}
                         </a>
                     </td>
+
                     <td>{{ invoice.customer.name }}</td>
+
                     <td class="text-muted">
                         {{ invoice.invoice_date|date:"d M Y" }}
                     </td>
+
                     <td class="text-end fw-bold">
                         ₹{{ invoice.grand_total|floatformat:2|intcomma }}
                     </td>
+
                     <td>
                         <span class="badge-status status-{{ invoice.status }}">
                             {{ invoice.get_status_display }}
                         </span>
                     </td>
+
                     <td>
                         <div class="d-flex gap-1">
                             <a href="{% url 'invoice_detail' invoice.pk %}"
                                class="btn btn-sm btn-outline-primary py-0 px-2"
-                               title="View">
+                               title="View"
+                               onclick="event.stopPropagation()">
                                 <i class="bi bi-eye"></i>
                             </a>
+
                             <a href="{% url 'invoice_pdf' invoice.pk %}"
                                class="btn btn-sm btn-outline-danger py-0 px-2"
                                title="Download PDF"
                                onclick="event.stopPropagation()">
                                 <i class="bi bi-file-pdf"></i>
                             </a>
+
                             <a href="{% url 'invoice_delete' invoice.pk %}"
                                class="btn btn-sm btn-outline-secondary py-0 px-2"
                                title="Delete"
@@ -67,12 +135,13 @@
                         </div>
                     </td>
                 </tr>
+
                 {% empty %}
                 <tr>
                     <td colspan="6" class="text-center text-muted py-4">
-                        No invoices yet.
+                        No invoices found for this period.
                         <a href="{% url 'invoice_create' %}">
-                            Create your first invoice
+                            Create a new invoice
                         </a>
                     </td>
                 </tr>
@@ -81,4 +150,5 @@
         </table>
     </div>
 </div>
+
 {% endblock %}
